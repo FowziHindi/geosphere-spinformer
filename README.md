@@ -79,4 +79,4 @@ results/     Raw committed JSON logs for every reported table
 
 ## License & Citation
 
-Released under the [MIT License](LICENSE). See [CITATION.cff](CITATION.cff) for BibTeX metadata.
+Released under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE) (`LicenseRef-MITNC-1.0`). See [CITATION.cff](CITATION.cff) for BibTeX metadata.
