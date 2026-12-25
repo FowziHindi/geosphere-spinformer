@@ -136,6 +136,9 @@ class GeoDEQModel(nn.Module):
         bwd_damping: float = 0.5,
         eps_halt: float = 0.08,
         stochastic_k: bool = True,
+        ret_gate_scale_init: float = 6.0,
+        ret_gate_thresh_init: float = 0.25,
+        fp_loss_weight: float = 0.0,
     ):
         super().__init__()
         D = n_groups * k_factor
@@ -155,6 +158,7 @@ class GeoDEQModel(nn.Module):
         self.bwd_damping = bwd_damping
         self.eps_halt = eps_halt
         self.stochastic_k = stochastic_k
+        self.fp_loss_weight = fp_loss_weight
 
         self.tok_emb = nn.Embedding(vocab_size, D)
         nn.init.normal_(self.tok_emb.weight, std=1.0)
@@ -180,8 +184,8 @@ class GeoDEQModel(nn.Module):
         self.raw_val_scale = nn.Parameter(torch.full((n_heads,), 0.5))
 
         # Retrieval dead-zone gate: suppresses near-zero readout noise at leaf states so ||u_perp|| -> 0 cleanly!
-        self.ret_gate_scale = nn.Parameter(torch.full((n_heads,), 6.0))
-        self.ret_gate_thresh = nn.Parameter(torch.full((n_heads,), 0.25))
+        self.ret_gate_scale = nn.Parameter(torch.full((n_heads,), ret_gate_scale_init))
+        self.ret_gate_thresh = nn.Parameter(torch.full((n_heads,), ret_gate_thresh_init))
 
         # Equilibrium geodesic step size (initialized strong enough for crisp ~90 deg single-hop jumps)
         self.raw_eta_eq = nn.Parameter(torch.full((self.n_spheres,), 2.2))
@@ -359,8 +363,13 @@ class GeoDEQModel(nn.Module):
 
         flat = (z * self.rms_scale).reshape(x.shape[0], x.shape[1], self.D)
         logits = self.readout_from_flat(flat)
-        # Small equilibrium fixed-point regularization encouraging tangent tension -> 0 at convergence
-        eq_loss = last_tens.pow(2) if torch.is_grad_enabled() else torch.tensor(0.0, device=x.device, dtype=logits.dtype)
+        # Equilibrium fixed-point regularization encouraging F(z*) == z* and vanishing leaf tension
+        if torch.is_grad_enabled() and self.fp_loss_weight > 0.0:
+            z_fp, fp_tens, fp_tok_tens = self.equilibrium_step(z, mem)
+            fp_res = (z_fp - z).pow(2).mean()
+            eq_loss = self.fp_loss_weight * (fp_res + 0.5 * fp_tens.pow(2) + 0.5 * fp_tok_tens.pow(2).mean())
+        else:
+            eq_loss = last_tens.pow(2) if torch.is_grad_enabled() else torch.tensor(0.0, device=x.device, dtype=logits.dtype)
         return (logits, eq_loss, flat, z) if return_extras else (logits, eq_loss)
 
 

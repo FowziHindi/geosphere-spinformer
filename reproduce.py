@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 
 COMMANDS = [
-    ("Smoke tests (invariants + T=0..3 + watchdog + C++20 FP32/Q4/Q2 parity + BRN3)", "python reproduce.py --smoke"),
+    ("Smoke tests (invariants + T=0..3 + watchdog + C++20 GSP8/TDK1 parity + BRN3 + noise gate)", "python reproduce.py --smoke"),
     ("Download TinyStoriesV2-GPT4-valid.txt (~22.5 MB)", "python tools/download_data.py"),
     ("Hardware thermal/RAM/AC watchdog check", "python tools/gpu_watchdog.py --once"),
     ("Pillar 1 (8.3M LR audit, 12L/18L, Muon Dual-Manifold, Q2 floor)", "python benchmarks/bench_v9_pillar1.py --part all"),
@@ -20,6 +20,10 @@ COMMANDS = [
     ("Pillar 4 (GeoPatch vs PureByte GeoSphere vs BPE GPT, 70 TFLOPs)", "python benchmarks/bench_v9_pillar4.py"),
     ("Pillar 5 (28.8M GeoSphere-k2+Muon & C++20 v2.1 CPU benchmarks)", "python benchmarks/bench_v9_pillar5.py"),
     ("Pillar 5 Controls (matched 28.7M TrueDense+Muon & 28.8M StandardGPT+Muon)", "python benchmarks/bench_v9_pillar5_controls.py"),
+    ("Phase 4 Track 4A (A5 QAT4 reproducibility test & Contractive GeoDEQ K=2..64)", "python benchmarks/bench_v10_track4a.py"),
+    ("Phase 4 Track 4B (8.3M native Q2_LS Muon STE QAT)", "python benchmarks/bench_v10_track4b_q2qat.py"),
+    ("Phase 4 Track 4C.1 (Hybrid TrueDense-k1 + Riemannian-TTT MQAR & 8.2M LM)", "python benchmarks/bench_v10_track4c_hybrid.py"),
+    ("Phase 4 Track 4D (3-seed 8.3M Muon TrueDense-k1 vs GeoSphere-k2)", "python benchmarks/bench_v10_track4d_3seed.py"),
 ]
 
 

@@ -438,6 +438,7 @@ static inline void dot_row_kron2_fp32act_avx2(
 }
 
 struct BlockWeights {
+    std::vector<float> n1_w, n2_w; // TDK1 RMSNorm weights
     std::vector<float> conv_taps;
     WeightMat w_qkv, w_o, w_lag1;
     std::vector<float> beta_w, beta_b, eta_w, eta_b;
@@ -448,10 +449,12 @@ struct BlockWeights {
 };
 
 struct GeoSphereModel {
+    int arch = 0; // 0 = GSP8 (GeoSphere-k2, 0-Norm), 1 = TDK1 (TrueDense-k1, RMSNorm)
     int qmode = 0, V = 0, C = 0, K = 0, H = 0, L = 0, d_sphere = 0, d_ff = 0, conv_k = 0;
     int D = 0, G = 0, Dh = 0, n_spheres = 0;
     float rms_scale = 1.0f;
     WeightMat tok_emb, head;
+    std::vector<float> norm_w; // TDK1 final RMSNorm weight
     std::vector<float> head_bias;
     std::vector<BlockWeights> blocks;
 
@@ -465,19 +468,33 @@ struct GeoSphereModel {
         if (!f) return false;
         int hdr[10];
         if (!f.read(reinterpret_cast<char*>(hdr), sizeof(hdr))) return false;
-        if (hdr[0] != 0x47535038) { std::cerr << "Bad magic\n"; return false; }
+        if (hdr[0] == 0x47535038) {
+            arch = 0;
+        } else if (hdr[0] == 0x314B4454) {
+            arch = 1;
+        } else {
+            std::cerr << "Bad magic\n"; return false;
+        }
         qmode = hdr[1]; V = hdr[2]; C = hdr[3]; K = hdr[4]; H = hdr[5];
         L = hdr[6]; d_sphere = hdr[7]; d_ff = hdr[8]; conv_k = hdr[9];
-        if (qmode < 0 || qmode > 2 || V <= 0 || C <= 0 || K != 2 || H <= 0 || L <= 0 || d_sphere < 2 || d_ff <= 0 || conv_k != 4) return false;
-        if (C % H != 0 || (C * K) % d_sphere != 0) return false;
-        D = C * K; G = C / H; Dh = G * K; n_spheres = D / d_sphere;
-        rms_scale = std::sqrt(static_cast<float>(d_sphere));
+        if (qmode < 0 || qmode > 2 || V <= 0 || C <= 0 || H <= 0 || L <= 0 || d_ff <= 0 || conv_k != 4) return false;
+        if (arch == 0) {
+            if (K != 2 || d_sphere < 2 || C % H != 0 || (C * K) % d_sphere != 0) return false;
+            D = C * K; G = C / H; Dh = G * K; n_spheres = D / d_sphere;
+            rms_scale = std::sqrt(static_cast<float>(d_sphere));
+        } else {
+            if (K != 1 || C % H != 0) return false;
+            D = C; G = C / H; Dh = G; n_spheres = 1; d_sphere = 1;
+            rms_scale = 1.0f;
+        }
         if (!tok_emb.read(f, V, D, qmode)) return false;
+        if (arch == 1 && !read_f32(f, norm_w, D)) return false;
         if (!head.read(f, V, D, qmode)) return false;
         if (!read_f32(f, head_bias, V)) return false;
         blocks.resize(L);
         for (int l = 0; l < L; ++l) {
             auto& b = blocks[l];
+            if (arch == 1 && !read_f32(f, b.n1_w, D)) return false;
             if (!read_f32(f, b.conv_taps, static_cast<size_t>(conv_k - 1) * D)) return false;
             if (!b.w_qkv.read(f, 3 * C, C, qmode)) return false;
             if (!b.w_o.read(f, C, C, qmode)) return false;
@@ -486,21 +503,22 @@ struct GeoSphereModel {
             if (!read_f32(f, b.beta_b, H)) return false;
             if (!read_f32(f, b.eta_w, static_cast<size_t>(H) * D)) return false;
             if (!read_f32(f, b.eta_b, H)) return false;
-            if (!read_f32(f, b.eta_hop, n_spheres)) return false;
+            if (arch == 0 && !read_f32(f, b.eta_hop, n_spheres)) return false;
+            if (arch == 1 && !read_f32(f, b.n2_w, D)) return false;
             if (!b.w_gv.read(f, 2 * d_ff, C, qmode)) return false;
             if (!b.w_ff_o.read(f, C, d_ff, qmode)) return false;
             if (!read_f32(f, b.ff_bias, static_cast<size_t>(K) * d_ff)) return false;
-            if (!read_f32(f, b.eta_ffn, n_spheres)) return false;
+            if (arch == 0 && !read_f32(f, b.eta_ffn, n_spheres)) return false;
         }
         return true;
     }
 
     size_t live_weight_bytes() const {
-        size_t tot = tok_emb.live_bytes() + head.live_bytes() + head_bias.size() * 4;
+        size_t tot = tok_emb.live_bytes() + head.live_bytes() + (head_bias.size() + norm_w.size()) * 4;
         for (const auto& b : blocks) {
             tot += b.w_qkv.live_bytes() + b.w_o.live_bytes() + b.w_lag1.live_bytes() + b.w_gv.live_bytes() + b.w_ff_o.live_bytes();
-            tot += (b.conv_taps.size() + b.beta_w.size() + b.beta_b.size() + b.eta_w.size() + b.eta_b.size()
-                    + b.eta_hop.size() + b.ff_bias.size() + b.eta_ffn.size()) * 4;
+            tot += (b.n1_w.size() + b.n2_w.size() + b.conv_taps.size() + b.beta_w.size() + b.beta_b.size()
+                    + b.eta_w.size() + b.eta_b.size() + b.eta_hop.size() + b.ff_bias.size() + b.eta_ffn.size()) * 4;
         }
         return tot;
     }
@@ -711,6 +729,54 @@ static inline void geodesic_sphere_step(float* m, const float* u, const float* e
     }
 }
 
+static inline void rmsnorm_to(const float* src, const float* w, float* dst, int n) {
+    float ss = 0.0f;
+    for (int i = 0; i < n; ++i) ss += src[i] * src[i];
+    float inv = 1.0f / std::sqrt(ss / static_cast<float>(n) + 1e-6f);
+    for (int i = 0; i < n; ++i) dst[i] = src[i] * inv * w[i];
+}
+
+// 64-byte sliding-window empirical Shannon entropy H0 gate for online_adapt_step
+struct EntropyGate {
+    static constexpr int W = 64;
+    uint8_t ring[W]{};
+    int counts[256]{};
+    int pos = 0;
+    int fill = 0;
+    uint64_t skipped = 0;
+
+    void reset() { std::memset(counts, 0, sizeof(counts)); pos = 0; fill = 0; skipped = 0; }
+
+    double push_and_entropy(uint8_t b) {
+        if (fill == W) {
+            counts[ring[pos]]--;
+        } else {
+            fill++;
+        }
+        ring[pos] = b;
+        counts[b]++;
+        pos = (pos + 1) & (W - 1);
+        double h = 0.0;
+        const double inv = 1.0 / static_cast<double>(fill);
+        for (int i = 0; i < 256; ++i) {
+            if (counts[i] > 0) {
+                double p = static_cast<double>(counts[i]) * inv;
+                h -= p * std::log2(p);
+            }
+        }
+        return h;
+    }
+
+    bool should_skip(uint8_t b, float gate_bpb) {
+        double h = push_and_entropy(b);
+        if (gate_bpb > 0.0f && fill >= W && h >= static_cast<double>(gate_bpb)) {
+            skipped++;
+            return true;
+        }
+        return false;
+    }
+};
+
 // Execute ONE streaming byte step cooperatively across threads [0..nthreads-1] using lock-free SpinBarrier!
 static inline void step_stream_worker(
     const GeoSphereModel& model,
@@ -728,17 +794,20 @@ static inline void step_stream_worker(
     const float rms = model.rms_scale;
     const float inv_rms = 1.0f / rms;
     const bool q8_fast = use_q8_act && (model.qmode != 0);
+    const bool is_tdk1 = (model.arch == 1);
     int beg = 0, end = 0;
 
-    // 1. Token embedding + Layer 0 conv/Q8 prep on tid=0
+    // 1. Token embedding lookup (normalized onto spheres for GSP8, raw for TDK1)
     if (tid == 0) {
         model.tok_emb.unpack_row_to(static_cast<int>(tok), sc.m.data());
-        for (int s = 0; s < model.n_spheres; ++s) {
-            float* ms = sc.m.data() + s * model.d_sphere;
-            float n2 = 0.0f;
-            for (int i = 0; i < model.d_sphere; ++i) n2 += ms[i] * ms[i];
-            float invn = 1.0f / std::max(std::sqrt(n2), 1e-6f);
-            for (int i = 0; i < model.d_sphere; ++i) ms[i] *= invn;
+        if (!is_tdk1) {
+            for (int s = 0; s < model.n_spheres; ++s) {
+                float* ms = sc.m.data() + s * model.d_sphere;
+                float n2 = 0.0f;
+                for (int i = 0; i < model.d_sphere; ++i) n2 += ms[i] * ms[i];
+                float invn = 1.0f / std::max(std::sqrt(n2), 1e-6f);
+                for (int i = 0; i < model.d_sphere; ++i) ms[i] *= invn;
+            }
         }
         st.bytes_seen++;
     }
@@ -748,24 +817,44 @@ static inline void step_stream_worker(
         auto& ls = st.ls[l];
 
         if (tid == 0) {
-            for (int i = 0; i < D; ++i) {
-                float v = sc.m[i] * rms;
-                v += b.conv_taps[i] * (ls.hist[i] * rms);
-                v += b.conv_taps[D + i] * (ls.hist[D + i] * rms);
-                v += b.conv_taps[2 * D + i] * (ls.hist[2 * D + i] * rms);
-                sc.mt[i] = v;
-            }
-            for (int i = 0; i < C; ++i) {
-                sc.x_pad0[i] = sc.mt[i];
-                sc.x_pad1[i] = sc.mt[C + i];
-                sc.hpad0[i] = ls.hist[i] * rms;
-                sc.hpad1[i] = ls.hist[C + i] * rms;
-            }
-            if (q8_fast) {
-                sc.qx0.quantize_from(sc.x_pad0.data(), C);
-                sc.qx1.quantize_from(sc.x_pad1.data(), C);
-                sc.qh0.quantize_from(sc.hpad0.data(), C);
-                sc.qh1.quantize_from(sc.hpad1.data(), C);
+            if (is_tdk1) {
+                rmsnorm_to(sc.m.data(), b.n1_w.data(), sc.x_pad0.data(), D);
+                for (int i = 0; i < D; ++i) {
+                    float v = sc.x_pad0[i];
+                    v += b.conv_taps[i] * ls.hist[i];
+                    v += b.conv_taps[D + i] * ls.hist[D + i];
+                    v += b.conv_taps[2 * D + i] * ls.hist[2 * D + i];
+                    sc.mt[i] = v;
+                    sc.hpad0[i] = ls.hist[i];
+                }
+                // Update hist with normalized h_t (matches CleanKroneckerBlock: h = self.n1(x))
+                std::memmove(ls.hist.data() + D, ls.hist.data(), static_cast<size_t>(model.conv_k - 2) * D * sizeof(float));
+                std::memcpy(ls.hist.data(), sc.x_pad0.data(), static_cast<size_t>(D) * sizeof(float));
+                std::memcpy(sc.x_pad0.data(), sc.mt.data(), static_cast<size_t>(D) * sizeof(float));
+                if (q8_fast) {
+                    sc.qx0.quantize_from(sc.x_pad0.data(), C);
+                    sc.qh0.quantize_from(sc.hpad0.data(), C);
+                }
+            } else {
+                for (int i = 0; i < D; ++i) {
+                    float v = sc.m[i] * rms;
+                    v += b.conv_taps[i] * (ls.hist[i] * rms);
+                    v += b.conv_taps[D + i] * (ls.hist[D + i] * rms);
+                    v += b.conv_taps[2 * D + i] * (ls.hist[2 * D + i] * rms);
+                    sc.mt[i] = v;
+                }
+                for (int i = 0; i < C; ++i) {
+                    sc.x_pad0[i] = sc.mt[i];
+                    sc.x_pad1[i] = sc.mt[C + i];
+                    sc.hpad0[i] = ls.hist[i] * rms;
+                    sc.hpad1[i] = ls.hist[C + i] * rms;
+                }
+                if (q8_fast) {
+                    sc.qx0.quantize_from(sc.x_pad0.data(), C);
+                    sc.qx1.quantize_from(sc.x_pad1.data(), C);
+                    sc.qh0.quantize_from(sc.hpad0.data(), C);
+                    sc.qh1.quantize_from(sc.hpad1.data(), C);
+                }
             }
         }
         bar.wait(sense);
@@ -773,8 +862,13 @@ static inline void step_stream_worker(
         // Parallel w_qkv (3*C rows)
         split_range(3 * C, tid, nthreads, beg, end);
         for (int r = beg; r < end; ++r) {
-            if (q8_fast) dot_row_kron2_q8_avx2(b.w_qkv, r, sc.qx0, sc.qx1, sc.qkv0[r], sc.qkv1[r]);
-            else dot_row_kron2_fp32act_avx2(b.w_qkv, r, sc.x_pad0.data(), sc.x_pad1.data(), sc.qkv0[r], sc.qkv1[r]);
+            if (is_tdk1) {
+                sc.qkv0[r] = q8_fast ? dot_row_q8_avx2(b.w_qkv, r, sc.qx0)
+                                     : dot_row_fp32act_avx2(b.w_qkv, r, sc.x_pad0.data());
+            } else {
+                if (q8_fast) dot_row_kron2_q8_avx2(b.w_qkv, r, sc.qx0, sc.qx1, sc.qkv0[r], sc.qkv1[r]);
+                else dot_row_kron2_fp32act_avx2(b.w_qkv, r, sc.x_pad0.data(), sc.x_pad1.data(), sc.qkv0[r], sc.qkv1[r]);
+            }
         }
         bar.wait(sense);
 
@@ -787,13 +881,21 @@ static inline void step_stream_worker(
             float* kh = sc.kh_all.data() + static_cast<size_t>(h) * Dh;
             float* vh = sc.vh_all.data() + static_cast<size_t>(h) * Dh;
             float qn2 = 0.0f, kn2 = 0.0f;
-            for (int g = 0; g < G; ++g) {
-                int ci = h * G + g;
-                qh[g] = sc.qkv0[ci]; qh[G + g] = sc.qkv1[ci];
-                kh[g] = sc.qkv0[C + ci]; kh[G + g] = sc.qkv1[C + ci];
-                vh[g] = sc.qkv0[2 * C + ci]; vh[G + g] = sc.qkv1[2 * C + ci];
-                qn2 += qh[g] * qh[g] + qh[G + g] * qh[G + g];
-                kn2 += kh[g] * kh[g] + kh[G + g] * kh[G + g];
+            if (is_tdk1) {
+                for (int g = 0; g < G; ++g) {
+                    int ci = h * G + g;
+                    qh[g] = sc.qkv0[ci]; kh[g] = sc.qkv0[C + ci]; vh[g] = sc.qkv0[2 * C + ci];
+                    qn2 += qh[g] * qh[g]; kn2 += kh[g] * kh[g];
+                }
+            } else {
+                for (int g = 0; g < G; ++g) {
+                    int ci = h * G + g;
+                    qh[g] = sc.qkv0[ci]; qh[G + g] = sc.qkv1[ci];
+                    kh[g] = sc.qkv0[C + ci]; kh[G + g] = sc.qkv1[C + ci];
+                    vh[g] = sc.qkv0[2 * C + ci]; vh[G + g] = sc.qkv1[2 * C + ci];
+                    qn2 += qh[g] * qh[g] + qh[G + g] * qh[G + g];
+                    kn2 += kh[g] * kh[g] + kh[G + g] * kh[G + g];
+                }
             }
             float qinv = 1.0f / std::max(std::sqrt(qn2), 1e-6f);
             float kinv = 1.0f / std::max(std::sqrt(kn2), 1e-6f);
@@ -819,47 +921,63 @@ static inline void step_stream_worker(
                     row[c] = rv;
                     oh_r += rv * qh[c];
                 }
-                int g = (r < G) ? r : (r - G);
-                int ci = h * G + g;
-                if (r < G) sc.opad0[ci] = oh_r;
-                else sc.opad1[ci] = oh_r;
+                if (is_tdk1) {
+                    sc.opad0[h * G + r] = oh_r;
+                } else {
+                    int g = (r < G) ? r : (r - G);
+                    int ci = h * G + g;
+                    if (r < G) sc.opad0[ci] = oh_r;
+                    else sc.opad1[ci] = oh_r;
+                }
             }
         }
         bar.wait(sense);
 
         if (tid == 0 && q8_fast) {
             sc.qo0.quantize_from(sc.opad0.data(), C);
-            sc.qo1.quantize_from(sc.opad1.data(), C);
+            if (!is_tdk1) sc.qo1.quantize_from(sc.opad1.data(), C);
         }
         if (q8_fast) bar.wait(sense);
 
         // Fused parallel w_o + w_lag1 (C rows)
         split_range(C, tid, nthreads, beg, end);
         for (int r = beg; r < end; ++r) {
-            float o0, o1, l0, l1;
-            if (q8_fast) {
-                dot_row_kron2_q8_avx2(b.w_o, r, sc.qo0, sc.qo1, o0, o1);
-                dot_row_kron2_q8_avx2(b.w_lag1, r, sc.qh0, sc.qh1, l0, l1);
+            if (is_tdk1) {
+                float o0 = q8_fast ? dot_row_q8_avx2(b.w_o, r, sc.qo0) : dot_row_fp32act_avx2(b.w_o, r, sc.opad0.data());
+                float l0 = q8_fast ? dot_row_q8_avx2(b.w_lag1, r, sc.qh0) : dot_row_fp32act_avx2(b.w_lag1, r, sc.hpad0.data());
+                sc.u1[r] = o0 + l0;
             } else {
-                dot_row_kron2_fp32act_avx2(b.w_o, r, sc.opad0.data(), sc.opad1.data(), o0, o1);
-                dot_row_kron2_fp32act_avx2(b.w_lag1, r, sc.hpad0.data(), sc.hpad1.data(), l0, l1);
+                float o0, o1, l0, l1;
+                if (q8_fast) {
+                    dot_row_kron2_q8_avx2(b.w_o, r, sc.qo0, sc.qo1, o0, o1);
+                    dot_row_kron2_q8_avx2(b.w_lag1, r, sc.qh0, sc.qh1, l0, l1);
+                } else {
+                    dot_row_kron2_fp32act_avx2(b.w_o, r, sc.opad0.data(), sc.opad1.data(), o0, o1);
+                    dot_row_kron2_fp32act_avx2(b.w_lag1, r, sc.hpad0.data(), sc.hpad1.data(), l0, l1);
+                }
+                sc.u1[r] = o0 + l0;
+                sc.u1[C + r] = o1 + l1;
             }
-            sc.u1[r] = o0 + l0;
-            sc.u1[C + r] = o1 + l1;
         }
         bar.wait(sense);
 
         if (tid == 0) {
-            std::memmove(ls.hist.data() + D, ls.hist.data(), static_cast<size_t>(model.conv_k - 2) * D * sizeof(float));
-            std::memcpy(ls.hist.data(), sc.m.data(), static_cast<size_t>(D) * sizeof(float));
-            geodesic_sphere_step(sc.m.data(), sc.u1.data(), b.eta_hop.data(), model.n_spheres, model.d_sphere, inv_rms);
-            for (int i = 0; i < C; ++i) {
-                sc.x_pad0[i] = sc.m[i] * rms;
-                sc.x_pad1[i] = sc.m[C + i] * rms;
-            }
-            if (q8_fast) {
-                sc.qx0.quantize_from(sc.x_pad0.data(), C);
-                sc.qx1.quantize_from(sc.x_pad1.data(), C);
+            if (is_tdk1) {
+                for (int i = 0; i < D; ++i) sc.m[i] += sc.u1[i];
+                rmsnorm_to(sc.m.data(), b.n2_w.data(), sc.x_pad0.data(), D);
+                if (q8_fast) sc.qx0.quantize_from(sc.x_pad0.data(), C);
+            } else {
+                std::memmove(ls.hist.data() + D, ls.hist.data(), static_cast<size_t>(model.conv_k - 2) * D * sizeof(float));
+                std::memcpy(ls.hist.data(), sc.m.data(), static_cast<size_t>(D) * sizeof(float));
+                geodesic_sphere_step(sc.m.data(), sc.u1.data(), b.eta_hop.data(), model.n_spheres, model.d_sphere, inv_rms);
+                for (int i = 0; i < C; ++i) {
+                    sc.x_pad0[i] = sc.m[i] * rms;
+                    sc.x_pad1[i] = sc.m[C + i] * rms;
+                }
+                if (q8_fast) {
+                    sc.qx0.quantize_from(sc.x_pad0.data(), C);
+                    sc.qx1.quantize_from(sc.x_pad1.data(), C);
+                }
             }
         }
         bar.wait(sense);
@@ -867,42 +985,56 @@ static inline void step_stream_worker(
         // Fused parallel w_gv + SwiGLU (df rows)
         split_range(df, tid, nthreads, beg, end);
         for (int j = beg; j < end; ++j) {
-            float g0, g1, v0, v1;
-            if (q8_fast) {
-                dot_row_kron2_q8_avx2(b.w_gv, j, sc.qx0, sc.qx1, g0, g1);
-                dot_row_kron2_q8_avx2(b.w_gv, df + j, sc.qx0, sc.qx1, v0, v1);
+            if (is_tdk1) {
+                float g0 = q8_fast ? dot_row_q8_avx2(b.w_gv, j, sc.qx0) : dot_row_fp32act_avx2(b.w_gv, j, sc.x_pad0.data());
+                float v0 = q8_fast ? dot_row_q8_avx2(b.w_gv, df + j, sc.qx0) : dot_row_fp32act_avx2(b.w_gv, df + j, sc.x_pad0.data());
+                sc.ff_pad0[j] = siluf_fast(g0 + b.ff_bias[j]) * v0;
             } else {
-                dot_row_kron2_fp32act_avx2(b.w_gv, j, sc.x_pad0.data(), sc.x_pad1.data(), g0, g1);
-                dot_row_kron2_fp32act_avx2(b.w_gv, df + j, sc.x_pad0.data(), sc.x_pad1.data(), v0, v1);
+                float g0, g1, v0, v1;
+                if (q8_fast) {
+                    dot_row_kron2_q8_avx2(b.w_gv, j, sc.qx0, sc.qx1, g0, g1);
+                    dot_row_kron2_q8_avx2(b.w_gv, df + j, sc.qx0, sc.qx1, v0, v1);
+                } else {
+                    dot_row_kron2_fp32act_avx2(b.w_gv, j, sc.x_pad0.data(), sc.x_pad1.data(), g0, g1);
+                    dot_row_kron2_fp32act_avx2(b.w_gv, df + j, sc.x_pad0.data(), sc.x_pad1.data(), v0, v1);
+                }
+                sc.ff_pad0[j] = siluf_fast(g0 + b.ff_bias[j]) * v0;
+                sc.ff_pad1[j] = siluf_fast(g1 + b.ff_bias[df + j]) * v1;
             }
-            sc.ff_pad0[j] = siluf_fast(g0 + b.ff_bias[j]) * v0;
-            sc.ff_pad1[j] = siluf_fast(g1 + b.ff_bias[df + j]) * v1;
         }
         bar.wait(sense);
 
         if (tid == 0 && q8_fast) {
             sc.qf0.quantize_from(sc.ff_pad0.data(), df);
-            sc.qf1.quantize_from(sc.ff_pad1.data(), df);
+            if (!is_tdk1) sc.qf1.quantize_from(sc.ff_pad1.data(), df);
         }
         if (q8_fast) bar.wait(sense);
 
         // Parallel w_ff_o (C rows)
         split_range(C, tid, nthreads, beg, end);
         for (int r = beg; r < end; ++r) {
-            if (q8_fast) dot_row_kron2_q8_avx2(b.w_ff_o, r, sc.qf0, sc.qf1, sc.u2[r], sc.u2[C + r]);
-            else dot_row_kron2_fp32act_avx2(b.w_ff_o, r, sc.ff_pad0.data(), sc.ff_pad1.data(), sc.u2[r], sc.u2[C + r]);
+            if (is_tdk1) {
+                sc.u2[r] = q8_fast ? dot_row_q8_avx2(b.w_ff_o, r, sc.qf0) : dot_row_fp32act_avx2(b.w_ff_o, r, sc.ff_pad0.data());
+            } else {
+                if (q8_fast) dot_row_kron2_q8_avx2(b.w_ff_o, r, sc.qf0, sc.qf1, sc.u2[r], sc.u2[C + r]);
+                else dot_row_kron2_fp32act_avx2(b.w_ff_o, r, sc.ff_pad0.data(), sc.ff_pad1.data(), sc.u2[r], sc.u2[C + r]);
+            }
         }
         bar.wait(sense);
 
         if (tid == 0) {
-            geodesic_sphere_step(sc.m.data(), sc.u2.data(), b.eta_ffn.data(), model.n_spheres, model.d_sphere, inv_rms);
+            if (is_tdk1) {
+                for (int i = 0; i < D; ++i) sc.m[i] += sc.u2[i];
+            } else {
+                geodesic_sphere_step(sc.m.data(), sc.u2.data(), b.eta_ffn.data(), model.n_spheres, model.d_sphere, inv_rms);
+            }
         }
-        // Note: no extra barrier needed before next layer's tid==0 conv prep (next barrier precedes w_qkv)!
     }
 
     // 3. Final readout head
     if (tid == 0) {
-        for (int i = 0; i < D; ++i) sc.flat_pad[i] = sc.m[i] * rms;
+        if (is_tdk1) rmsnorm_to(sc.m.data(), model.norm_w.data(), sc.flat_pad.data(), D);
+        else for (int i = 0; i < D; ++i) sc.flat_pad[i] = sc.m[i] * rms;
         if (q8_fast) sc.qflat.quantize_from(sc.flat_pad.data(), D);
     }
     bar.wait(sense);
@@ -975,7 +1107,7 @@ int main(int argc, char** argv) {
     std::string model_path = argv[1];
     std::string ref_path, eval_file, gen_prompt, load_brain, save_brain, ingest_text;
     int threads = 4, n_bench = 512, eval_n = 16383, gen_n = 0;
-    float gen_temp = 0.7f, gen_top_p = 0.9f, online_lr = 0.0f;
+    float gen_temp = 0.7f, gen_top_p = 0.9f, online_lr = 0.0f, noise_gate_bpb = 0.0f;
     bool use_q8_act = true;
 
     int i = 2;
@@ -986,6 +1118,7 @@ int main(int argc, char** argv) {
         else if (flag == "--fp32-act") use_q8_act = false;
         else if (flag == "--bench" && i < argc) n_bench = std::max(0, std::atoi(argv[i++]));
         else if (flag == "--online-lr" && i < argc) online_lr = static_cast<float>(std::atof(argv[i++]));
+        else if (flag == "--noise-gate-bpb" && i < argc) noise_gate_bpb = static_cast<float>(std::atof(argv[i++]));
         else if (flag == "--load-brain" && i < argc) load_brain = argv[i++];
         else if (flag == "--save-brain" && i < argc) save_brain = argv[i++];
         else if (flag == "--ingest-text" && i < argc) ingest_text = argv[i++];
@@ -1016,21 +1149,27 @@ int main(int argc, char** argv) {
     const char* mode_str = (model.qmode == 0) ? "EXACT FP32"
         : (model.qmode == 1 ? (use_q8_act ? "AVX2 Q4_0-LS x Q8_0 (maddubs)" : "AVX2 Q4_0-LS x FP32")
                             : (use_q8_act ? "AVX2 Q2_LS x Q8_0 (maddubs)" : "AVX2 Q2_LS x FP32"));
+    const char* arch_str = (model.arch == 0) ? "GSP8" : "TDK1";
     std::printf(
-        "Loaded %s | mode=%s | L=%d C=%d k=%d H=%d d_s=%d d_ff=%d | threads=%d | live_weight_RAM=%.2f KiB | brain_state=%.2f KiB (seen=%llu B)\n",
-        model_path.c_str(), mode_str, model.L, model.C, model.K, model.H, model.d_sphere, model.d_ff, threads,
+        "Loaded %s | arch=%s mode=%s | L=%d C=%d k=%d H=%d d_s=%d d_ff=%d | threads=%d | live_weight_RAM=%.2f KiB | brain_state=%.2f KiB (seen=%llu B)\n",
+        model_path.c_str(), arch_str, mode_str, model.L, model.C, model.K, model.H, model.d_sphere, model.d_ff, threads,
         double(model.live_weight_bytes()) / 1024.0, double(st.state_bytes()) / 1024.0,
         static_cast<unsigned long long>(st.bytes_seen)
     );
+    EntropyGate egate;
 
     if (!ingest_text.empty()) {
+        egate.reset();
         run_parallel_pool(threads, bar, [&](int tid, int& sense) {
             for (size_t k = 0; k < ingest_text.size(); ++k) {
+                uint8_t bk = static_cast<uint8_t>(ingest_text[k]);
                 if (tid == 0 && online_lr > 0.0f && st.has_prev_pred) {
-                    st.online_adapt_step(st.last_flat.data(), st.last_logits.data(), static_cast<uint8_t>(ingest_text[k]), model.V, model.D, online_lr);
+                    if (!egate.should_skip(bk, noise_gate_bpb)) {
+                        st.online_adapt_step(st.last_flat.data(), st.last_logits.data(), bk, model.V, model.D, online_lr);
+                    }
                 }
                 if (online_lr > 0.0f) bar.wait(sense);
-                step_stream_worker(model, st, sc, static_cast<uint8_t>(ingest_text[k]), logits.data(), use_q8_act, tid, threads, bar, sense);
+                step_stream_worker(model, st, sc, bk, logits.data(), use_q8_act, tid, threads, bar, sense);
                 if (tid == 0) {
                     st.record_pred(sc.flat_pad.data(), logits.data(), model.D, model.V);
                 }
@@ -1039,8 +1178,9 @@ int main(int argc, char** argv) {
         });
         int best = 0;
         for (int v = 1; v < model.V; ++v) if (logits[v] > logits[best]) best = v;
-        std::printf("Ingested %zu bytes (total_seen=%llu B) | last_top1=%d | last_logit0=%.6f | last_logit65=%.6f\n",
-                    ingest_text.size(), static_cast<unsigned long long>(st.bytes_seen), best, logits[0], logits[65]);
+        std::printf("Ingested %zu bytes (total_seen=%llu B, noise_skipped=%llu) | last_top1=%d | last_logit0=%.6f | last_logit65=%.6f\n",
+                    ingest_text.size(), static_cast<unsigned long long>(st.bytes_seen),
+                    static_cast<unsigned long long>(egate.skipped), best, logits[0], logits[65]);
     }
 
     if (!ref_path.empty()) {
@@ -1097,6 +1237,7 @@ int main(int argc, char** argv) {
         st.last_flat.clear();
         st.last_logits.clear();
 
+        egate.reset();
         auto t0 = std::chrono::high_resolution_clock::now();
         double nll = 0.0, nll_first = 0.0, nll_last = 0.0;
         int qtr = std::max(1, got / 4);
@@ -1112,7 +1253,7 @@ int main(int argc, char** argv) {
                     nll += step_nll;
                     if (t < qtr) nll_first += step_nll;
                     if (t >= got - qtr) nll_last += step_nll;
-                    if (online_lr > 0.0f) {
+                    if (online_lr > 0.0f && !egate.should_skip(data[t + 1], noise_gate_bpb)) {
                         st.online_adapt_step(sc.flat_pad.data(), logits.data(), data[t + 1], model.V, model.D, online_lr);
                     }
                 }
@@ -1124,8 +1265,9 @@ int main(int argc, char** argv) {
         double bpb = (nll / double(got)) / std::log(2.0);
         double bpb_first = (nll_first / double(qtr)) / std::log(2.0);
         double bpb_last = (nll_last / double(qtr)) / std::log(2.0);
-        std::printf("Continuous Eval (%d bytes, online_lr=%.4f, 0 MB VRAM): bpb=%.4f (first25%%=%.4f -> last25%%=%.4f, d=%+.4f) | %.1f B/s (%.3f ms/byte)\n",
-                    got, online_lr, bpb, bpb_first, bpb_last, bpb_last - bpb_first,
+        std::printf("Continuous Eval (%d bytes, online_lr=%.4f, noise_gate=%.2f, noise_skipped=%llu, 0 MB VRAM): bpb=%.4f (first25%%=%.4f -> last25%%=%.4f, d=%+.4f) | %.1f B/s (%.3f ms/byte)\n",
+                    got, online_lr, noise_gate_bpb, static_cast<unsigned long long>(egate.skipped),
+                    bpb, bpb_first, bpb_last, bpb_last - bpb_first,
                     double(got) / sec, sec * 1000.0 / double(got));
     }
 

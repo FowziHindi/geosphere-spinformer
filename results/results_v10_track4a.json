@@ -1,0 +1,269 @@
+{
+  "part4a1_a5_qat4": {
+    "params": 53320,
+    "sec": 177.0,
+    "steps": 8500,
+    "warmup_fp32_steps": 6000,
+    "fp32": {
+      "1x_16": 11.85,
+      "2x_32": 1.77,
+      "4x_64": 1.57,
+      "8x_128": 1.76
+    },
+    "q4_0_ls": {
+      "1x_16": 11.87,
+      "2x_32": 1.74,
+      "4x_64": 1.62,
+      "8x_128": 1.65
+    },
+    "kill_gate_pass": false
+  },
+  "part4a2_contractive_geodeq": {
+    "o1_vram_check": {
+      "K=4_mb": 138.55,
+      "K=16_mb": 138.55,
+      "K=64_mb": 138.55
+    },
+    "models": {
+      "GeoSphere-k2(3L)": {
+        "params": 80646,
+        "sec": 150.4,
+        "q4ls_2hop_1x": 16.88,
+        "evals": {
+          "2hop_1x_6ch": {
+            "fixed": 16.91
+          },
+          "2hop_2x_10ch": {
+            "fixed": 10.19
+          },
+          "3hop_1x_6ch": {
+            "fixed": 16.35
+          },
+          "3hop_2x_10ch": {
+            "fixed": 9.83
+          },
+          "4hop_unseen_6ch": {
+            "fixed": 17.4
+          }
+        }
+      },
+      "GeoDEQ-Contractive(1..3h)": {
+        "params": 26982,
+        "sec": 164.9,
+        "q4ls_2hop_1x": 71.22,
+        "evals": {
+          "2hop_1x_6ch": {
+            "K=2": {
+              "nohalt": 81.91,
+              "halt": 81.91,
+              "mean_steps": 1.96
+            },
+            "K=4": {
+              "nohalt": 76.84,
+              "halt": 76.53,
+              "mean_steps": 3.02
+            },
+            "K=6": {
+              "nohalt": 73.89,
+              "halt": 75.69,
+              "mean_steps": 3.24
+            },
+            "K=8": {
+              "nohalt": 71.25,
+              "halt": 75.73,
+              "mean_steps": 3.34
+            },
+            "K=12": {
+              "nohalt": 66.77,
+              "halt": 75.69,
+              "mean_steps": 3.45
+            },
+            "K=16": {
+              "nohalt": 62.95,
+              "halt": 75.66,
+              "mean_steps": 3.51
+            },
+            "K=32": {
+              "nohalt": 52.26,
+              "halt": 75.59,
+              "mean_steps": 3.59
+            },
+            "K=64": {
+              "nohalt": 39.31,
+              "halt": 75.56,
+              "mean_steps": 3.65
+            }
+          },
+          "2hop_2x_10ch": {
+            "K=2": {
+              "nohalt": 61.06,
+              "halt": 61.06,
+              "mean_steps": 1.98
+            },
+            "K=4": {
+              "nohalt": 30.1,
+              "halt": 30.17,
+              "mean_steps": 3.31
+            },
+            "K=6": {
+              "nohalt": 26.0,
+              "halt": 28.19,
+              "mean_steps": 3.82
+            },
+            "K=8": {
+              "nohalt": 23.73,
+              "halt": 28.12,
+              "mean_steps": 4.11
+            },
+            "K=12": {
+              "nohalt": 20.94,
+              "halt": 27.75,
+              "mean_steps": 4.52
+            },
+            "K=16": {
+              "nohalt": 19.38,
+              "halt": 27.67,
+              "mean_steps": 4.82
+            },
+            "K=32": {
+              "nohalt": 15.58,
+              "halt": 27.52,
+              "mean_steps": 5.64
+            },
+            "K=64": {
+              "nohalt": 12.77,
+              "halt": 27.38,
+              "mean_steps": 6.75
+            }
+          },
+          "3hop_1x_6ch": {
+            "K=2": {
+              "nohalt": 8.06,
+              "halt": 8.06,
+              "mean_steps": 1.97
+            },
+            "K=4": {
+              "nohalt": 31.67,
+              "halt": 31.56,
+              "mean_steps": 3.19
+            },
+            "K=6": {
+              "nohalt": 31.39,
+              "halt": 32.19,
+              "mean_steps": 3.62
+            },
+            "K=8": {
+              "nohalt": 30.28,
+              "halt": 32.33,
+              "mean_steps": 3.84
+            },
+            "K=12": {
+              "nohalt": 28.99,
+              "halt": 32.22,
+              "mean_steps": 4.15
+            },
+            "K=16": {
+              "nohalt": 27.6,
+              "halt": 32.22,
+              "mean_steps": 4.37
+            },
+            "K=32": {
+              "nohalt": 23.65,
+              "halt": 32.08,
+              "mean_steps": 4.91
+            },
+            "K=64": {
+              "nohalt": 19.58,
+              "halt": 32.08,
+              "mean_steps": 5.55
+            }
+          },
+          "3hop_2x_10ch": {
+            "K=2": {
+              "nohalt": 6.27,
+              "halt": 6.27,
+              "mean_steps": 1.98
+            },
+            "K=4": {
+              "nohalt": 8.9,
+              "halt": 8.9,
+              "mean_steps": 3.48
+            },
+            "K=6": {
+              "nohalt": 10.08,
+              "halt": 10.5,
+              "mean_steps": 4.43
+            },
+            "K=8": {
+              "nohalt": 10.29,
+              "halt": 10.83,
+              "mean_steps": 5.16
+            },
+            "K=12": {
+              "nohalt": 10.38,
+              "halt": 11.19,
+              "mean_steps": 6.36
+            },
+            "K=16": {
+              "nohalt": 9.94,
+              "halt": 11.06,
+              "mean_steps": 7.39
+            },
+            "K=32": {
+              "nohalt": 9.92,
+              "halt": 11.1,
+              "mean_steps": 10.76
+            },
+            "K=64": {
+              "nohalt": 8.92,
+              "halt": 10.96,
+              "mean_steps": 16.28
+            }
+          },
+          "4hop_unseen_6ch": {
+            "K=2": {
+              "nohalt": 8.23,
+              "halt": 8.23,
+              "mean_steps": 1.98
+            },
+            "K=4": {
+              "nohalt": 18.72,
+              "halt": 18.72,
+              "mean_steps": 3.34
+            },
+            "K=6": {
+              "nohalt": 18.16,
+              "halt": 18.37,
+              "mean_steps": 4.06
+            },
+            "K=8": {
+              "nohalt": 18.78,
+              "halt": 18.99,
+              "mean_steps": 4.55
+            },
+            "K=12": {
+              "nohalt": 17.88,
+              "halt": 18.51,
+              "mean_steps": 5.33
+            },
+            "K=16": {
+              "nohalt": 17.6,
+              "halt": 18.33,
+              "mean_steps": 5.97
+            },
+            "K=32": {
+              "nohalt": 16.81,
+              "halt": 18.33,
+              "mean_steps": 7.88
+            },
+            "K=64": {
+              "nohalt": 15.21,
+              "halt": 18.02,
+              "mean_steps": 10.69
+            }
+          }
+        }
+      }
+    }
+  }
+}

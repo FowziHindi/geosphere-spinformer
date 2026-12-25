@@ -16,6 +16,13 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from geospin import geodesic_sphere_residual
+from so3_v2 import quantize_q4_0_ls
+
+
+def ste_q4_0_ls(w: torch.Tensor, block_size: int = 32) -> torch.Tensor:
+    """Straight-through estimator for Gauss-Markov sub-block-32 Q4_0-LS 4-bit weights."""
+    q = quantize_q4_0_ls(w.detach(), block_size=block_size)
+    return w + (q - w).detach()
 
 
 def rank2_cayley_matrix(a: torch.Tensor, b: torch.Tensor) -> torch.Tensor:
@@ -300,10 +307,11 @@ class UnitaryLoxoCayleyNet(nn.Module):
          all 5-cycles (rank-4 skew) and 180-deg double transpositions (finite omega=pi) in SO(5).
     """
 
-    def __init__(self, vocab_size: int, n_heads: int = 4, d_rot: int = 5, d_hid: int = 160, mode: str = "rank2x2_loxo"):
+    def __init__(self, vocab_size: int, n_heads: int = 4, d_rot: int = 5, d_hid: int = 160, mode: str = "rank2x2_loxo", qat_q4: bool = False):
         super().__init__()
         assert mode in ("rank2x2_loxo", "rank2_loxo", "full_skew")
         self.vocab_size, self.H, self.d_rot, self.mode = vocab_size, n_heads, d_rot, mode
+        self.qat_q4 = qat_q4
         if mode == "full_skew":
             self.skew_emb = nn.Embedding(vocab_size, n_heads * d_rot * d_rot)
             nn.init.normal_(self.skew_emb.weight, std=1.0)
@@ -322,27 +330,32 @@ class UnitaryLoxoCayleyNet(nn.Module):
         self.w_gv = nn.Linear(s_dim, 2 * d_hid)
         self.head = nn.Linear(d_hid, vocab_size)
 
+    def _q(self, w: torch.Tensor) -> torch.Tensor:
+        return ste_q4_0_ls(w, block_size=32) if self.qat_q4 else w
+
     def _rotation_matrix(self, x: torch.Tensor) -> torch.Tensor:
         lead = x.shape
         H, dr = self.H, self.d_rot
         if self.mode == "full_skew":
-            M = self.skew_emb(x).view(*lead, H, dr, dr)
+            M = F.embedding(x, self._q(self.skew_emb.weight)).view(*lead, H, dr, dr)
             Om = 0.5 * (M - M.transpose(-1, -2))
             eye = torch.eye(dr, device=x.device, dtype=M.dtype).view(*([1] * (len(lead) + 1)), dr, dr)
             return torch.linalg.solve(eye - Om, eye + Om)
-        om = math.pi * torch.tanh(self.om_emb(x).view(*lead, H, dr // 2))
+        om = math.pi * torch.tanh(F.embedding(x, self._q(self.om_emb.weight)).view(*lead, H, dr // 2))
         R_lox = loxodromic_phase_matrix(om, dr)
         if self.mode == "rank2x2_loxo":
-            ab = self.ab_emb(x).view(*lead, H, 4, dr)
+            ab = F.embedding(x, self._q(self.ab_emb.weight)).view(*lead, H, 4, dr)
             R1 = rank2_cayley_matrix(ab[..., 0, :], ab[..., 1, :])
             R2 = rank2_cayley_matrix(ab[..., 2, :], ab[..., 3, :])
             return torch.matmul(R_lox, torch.matmul(R1, R2))
-        ab = self.ab_emb(x).view(*lead, H, 2, dr)
+        ab = F.embedding(x, self._q(self.ab_emb.weight)).view(*lead, H, 2, dr)
         return torch.matmul(R_lox, rank2_cayley_matrix(ab[..., 0, :], ab[..., 1, :]))
 
     def readout_from_flat(self, flat: torch.Tensor) -> torch.Tensor:
-        g, v = self.w_gv(flat).chunk(2, dim=-1)
-        return self.lin(flat) + self.head(F.silu(g) * v)
+        g, v = F.linear(flat, self._q(self.w_gv.weight), self.w_gv.bias).chunk(2, dim=-1)
+        return F.linear(flat, self._q(self.lin.weight), self.lin.bias) + F.linear(
+            F.silu(g) * v, self._q(self.head.weight), self.head.bias
+        )
 
     def forward(self, x: torch.Tensor, n_loops=None, return_extras: bool = False):
         B, T = x.shape

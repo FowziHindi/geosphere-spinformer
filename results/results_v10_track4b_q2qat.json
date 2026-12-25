@@ -1,0 +1,92 @@
+{
+  "corpus": {
+    "total_stories": 27630,
+    "train_stories": 24574,
+    "val_stories": 3056,
+    "train_bytes": 20000663,
+    "val_bytes": 2501936
+  },
+  "ptq_baselines": {
+    "TrueDense-k1-8.2M+Muon(PTQ)": {
+      "bpb_4x_1024": 1.0437,
+      "q2_4x": 1.327,
+      "q2_delta": 0.2833
+    },
+    "GeoSphere-k2-8.3M+Muon(PTQ)": {
+      "bpb_4x_1024": 1.037,
+      "q2_4x": 1.3984,
+      "q2_delta": 0.3613
+    }
+  },
+  "models": {
+    "TrueDense-k1-8.2M+Muon(FP32ckpt)": {
+      "params": 8203294,
+      "sec": 351.2,
+      "peak_vram_gb": 0.85,
+      "qat_start": -1,
+      "ckpt": "truedense_k1_8m_muon.pt",
+      "bpb_1x_256": 1.0727,
+      "bpb_4x_1024": 1.0459,
+      "bpb_8x_2048": 1.0324,
+      "drift_1x_8x": -0.0402,
+      "q4_4x": 1.083,
+      "q4_delta": 0.0371,
+      "q3_4x": 1.1262,
+      "q3_delta": 0.0802,
+      "q2_4x": 1.3218,
+      "q2_delta": 0.2759,
+      "q158_4x": 1.8204,
+      "q158_delta": 0.7744,
+      "sqnr_db": 26.94,
+      "s_act": 5.81,
+      "s_w": 4.67,
+      "kill_gate_pass": false
+    },
+    "TrueDense-k1-8.2M+Muon-Q2QAT": {
+      "params": 8203294,
+      "sec": 482.3,
+      "peak_vram_gb": 0.95,
+      "qat_start": 600,
+      "ckpt": "truedense_k1_8m_q2qat.pt",
+      "bpb_1x_256": 1.1623,
+      "bpb_4x_1024": 1.137,
+      "bpb_8x_2048": 1.1236,
+      "drift_1x_8x": -0.0387,
+      "q4_4x": 1.172,
+      "q4_delta": 0.035,
+      "q3_4x": 1.2047,
+      "q3_delta": 0.0676,
+      "q2_4x": 1.1307,
+      "q2_delta": -0.0063,
+      "q158_4x": 1.6605,
+      "q158_delta": 0.5235,
+      "sqnr_db": 27.18,
+      "s_act": 5.82,
+      "s_w": 4.76,
+      "kill_gate_pass": false
+    },
+    "GeoSphere-k2-8.3M+Muon-Q2QAT": {
+      "params": 8291108,
+      "sec": 485.8,
+      "peak_vram_gb": 1.73,
+      "qat_start": 600,
+      "ckpt": "geosphere_k2_8m_q2qat.pt",
+      "bpb_1x_256": 1.2084,
+      "bpb_4x_1024": 1.1716,
+      "bpb_8x_2048": 1.1556,
+      "drift_1x_8x": -0.0528,
+      "q4_4x": 1.2046,
+      "q4_delta": 0.033,
+      "q3_4x": 1.2236,
+      "q3_delta": 0.052,
+      "q2_4x": 1.1447,
+      "q2_delta": -0.0269,
+      "q158_4x": 1.6525,
+      "q158_delta": 0.4809,
+      "sqnr_db": 25.43,
+      "s_act": 4.26,
+      "s_w": 4.69,
+      "kill_gate_pass": false
+    }
+  }
+}
