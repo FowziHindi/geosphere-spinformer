@@ -1,0 +1,196 @@
+{
+  "pillar5a_8m_dual_manifold_cpu": {
+    "parity_8m_muon_q4_fp32act": "Loaded geosphere_8m_muon_q4ls.bin | mode=AVX2 Q4_0-LS x FP32 | L=6 C=352 k=2 H=8 d_s=22 d_ff=651 | threads=6 | live_weight_RAM=4876.91 KiB | brain_state=1501.50 KiB (seen=0 B)\nParity vs geosphere_8m_muon_q4ref.bin (65 bytes): max_err=1.05e-05 | mean_err=1.77e-06 | top1=65/65",
+    "parity_8m_muon_q2_fp32act": "Loaded geosphere_8m_muon_q2ls.bin | mode=AVX2 Q2_LS x FP32 | L=6 C=352 k=2 H=8 d_s=22 d_ff=651 | threads=6 | live_weight_RAM=2863.57 KiB | brain_state=1501.50 KiB (seen=0 B)\nParity vs geosphere_8m_muon_q2ref.bin (65 bytes): max_err=1.14e-05 | mean_err=1.72e-06 | top1=65/65",
+    "speed_8m_muon_q4_1T": "Loaded geosphere_8m_muon_q4ls.bin | mode=AVX2 Q4_0-LS x Q8_0 (maddubs) | L=6 C=352 k=2 H=8 d_s=22 d_ff=651 | threads=1 | live_weight_RAM=4876.91 KiB | brain_state=1501.50 KiB (seen=0 B)\nParity vs geosphere_8m_muon_q4ref.bin (65 bytes): max_err=1.11e-01 | mean_err=2.57e-02 | top1=65/65\nThroughput (1T spin-pool, 1024 B, 0 MB VRAM): 616.9 B/s (1.621 ms/byte)",
+    "speed_8m_muon_q4_4T": "Loaded geosphere_8m_muon_q4ls.bin | mode=AVX2 Q4_0-LS x Q8_0 (maddubs) | L=6 C=352 k=2 H=8 d_s=22 d_ff=651 | threads=4 | live_weight_RAM=4876.91 KiB | brain_state=1501.50 KiB (seen=0 B)\nThroughput (4T spin-pool, 2048 B, 0 MB VRAM): 1838.7 B/s (0.544 ms/byte)",
+    "speed_8m_muon_q4_6T": "Loaded geosphere_8m_muon_q4ls.bin | mode=AVX2 Q4_0-LS x Q8_0 (maddubs) | L=6 C=352 k=2 H=8 d_s=22 d_ff=651 | threads=6 | live_weight_RAM=4876.91 KiB | brain_state=1501.50 KiB (seen=0 B)\nThroughput (6T spin-pool, 2048 B, 0 MB VRAM): 2050.4 B/s (0.488 ms/byte)",
+    "speed_8m_muon_q2_6T": "Loaded geosphere_8m_muon_q2ls.bin | mode=AVX2 Q2_LS x Q8_0 (maddubs) | L=6 C=352 k=2 H=8 d_s=22 d_ff=651 | threads=6 | live_weight_RAM=2863.57 KiB | brain_state=1501.50 KiB (seen=0 B)\nThroughput (6T spin-pool, 2048 B, 0 MB VRAM): 1888.1 B/s (0.530 ms/byte)",
+    "eval_8m_muon_fp32_16k": "Loaded geosphere_8m_muon_fp32.bin | mode=EXACT FP32 | L=6 C=352 k=2 H=8 d_s=22 d_ff=651 | threads=6 | live_weight_RAM=32387.14 KiB | brain_state=1501.50 KiB (seen=0 B)\nContinuous Eval (16383 bytes, online_lr=0.0000, 0 MB VRAM): bpb=0.9617 (first25%=1.0768 -> last25%=1.0320, d=-0.0449) | 1453.0 B/s (0.688 ms/byte)",
+    "eval_8m_muon_q4_16k": "Loaded geosphere_8m_muon_q4ls.bin | mode=AVX2 Q4_0-LS x Q8_0 (maddubs) | L=6 C=352 k=2 H=8 d_s=22 d_ff=651 | threads=6 | live_weight_RAM=4876.91 KiB | brain_state=1501.50 KiB (seen=0 B)\nContinuous Eval (16383 bytes, online_lr=0.0000, 0 MB VRAM): bpb=0.9717 (first25%=1.0839 -> last25%=1.0422, d=-0.0417) | 2279.9 B/s (0.439 ms/byte)",
+    "eval_8m_muon_q2_16k": "Loaded geosphere_8m_muon_q2ls.bin | mode=AVX2 Q2_LS x Q8_0 (maddubs) | L=6 C=352 k=2 H=8 d_s=22 d_ff=651 | threads=6 | live_weight_RAM=2863.57 KiB | brain_state=1501.50 KiB (seen=0 B)\nContinuous Eval (16383 bytes, online_lr=0.0000, 0 MB VRAM): bpb=1.2415 (first25%=1.3397 -> last25%=1.3047, d=-0.0350) | 2102.7 B/s (0.476 ms/byte)",
+    "parity_8m_muon_fp32_ref": "Loaded geosphere_8m_muon_fp32.bin | mode=EXACT FP32 | L=6 C=352 k=2 H=8 d_s=22 d_ff=651 | threads=6 | live_weight_RAM=32387.14 KiB | brain_state=1501.50 KiB (seen=0 B)\nParity vs geosphere_8m_muon_ref.bin (65 bytes): max_err=1.05e-05 | mean_err=1.74e-06 | top1=65/65"
+  },
+  "pillar5b_28m_training": {
+    "corpus": {
+      "train_bytes": 11993088,
+      "val_bytes": 749568,
+      "domain_train_bytes": {
+        "english": 4000000,
+        "python": 4000000,
+        "cpp": 4000000
+      },
+      "domain_val_bytes": {
+        "english": 250000,
+        "python": 250000,
+        "cpp": 250000
+      }
+    },
+    "params": 28790560,
+    "train_sec": 609.1,
+    "peak_vram_gb": 3.58,
+    "macro_1x_256": 2.3169,
+    "macro_4x_1024": 2.2818,
+    "macro_8x_2048": 2.4634,
+    "domain_1x": {
+      "english": 1.2494,
+      "python": 2.1513,
+      "cpp": 3.5501
+    },
+    "domain_4x": {
+      "english": 1.2002,
+      "python": 2.2211,
+      "cpp": 3.4241
+    },
+    "domain_8x": {
+      "english": 1.2026,
+      "python": 2.4913,
+      "cpp": 3.6962
+    },
+    "english_quant_audit": {
+      "bpb_1x_256": 1.2785,
+      "bpb_4x_1024": 1.2263,
+      "bpb_8x_2048": 1.2374,
+      "drift_1x_8x": -0.0411,
+      "q4_4x": 1.2523,
+      "q4_delta": 0.0261,
+      "q3_4x": 1.3217,
+      "q3_delta": 0.0955,
+      "q2_4x": 1.648,
+      "q2_delta": 0.4217,
+      "q158_4x": 2.1729,
+      "q158_delta": 0.9467,
+      "sqnr_db": 27.12,
+      "s_act": 4.71,
+      "s_w": 4.74
+    }
+  },
+  "pillar5c_28m_native_cpu": {
+    "parity_28m_q4_fp32act": "Loaded living_mem_28m_q4ls.bin | mode=AVX2 Q4_0-LS x FP32 | L=8 C=576 k=2 H=8 d_s=24 d_ff=1066 | threads=6 | live_weight_RAM=16519.75 KiB | brain_state=5292.00 KiB (seen=0 B)\nParity vs living_mem_28m_q4ref.bin (64 bytes): max_err=1.14e-05 | mean_err=1.69e-06 | top1=64/64",
+    "parity_28m_q2_fp32act": "Loaded living_mem_28m_q2ls.bin | mode=AVX2 Q2_LS x FP32 | L=8 C=576 k=2 H=8 d_s=24 d_ff=1066 | threads=6 | live_weight_RAM=9513.25 KiB | brain_state=5292.00 KiB (seen=0 B)\nParity vs living_mem_28m_q2ref.bin (64 bytes): max_err=1.34e-05 | mean_err=1.84e-06 | top1=64/64",
+    "speed_28m_q4_1T": "Loaded living_mem_28m_q4ls.bin | mode=AVX2 Q4_0-LS x Q8_0 (maddubs) | L=8 C=576 k=2 H=8 d_s=24 d_ff=1066 | threads=1 | live_weight_RAM=16519.75 KiB | brain_state=5292.00 KiB (seen=0 B)\nParity vs living_mem_28m_q4ref.bin (64 bytes): max_err=2.01e-01 | mean_err=3.33e-02 | top1=62/64\nThroughput (1T spin-pool, 256 B, 0 MB VRAM): 167.4 B/s (5.973 ms/byte)",
+    "speed_28m_q4_4T": "Loaded living_mem_28m_q4ls.bin | mode=AVX2 Q4_0-LS x Q8_0 (maddubs) | L=8 C=576 k=2 H=8 d_s=24 d_ff=1066 | threads=4 | live_weight_RAM=16519.75 KiB | brain_state=5292.00 KiB (seen=0 B)\nThroughput (4T spin-pool, 512 B, 0 MB VRAM): 565.5 B/s (1.768 ms/byte)",
+    "speed_28m_q4_6T": "Loaded living_mem_28m_q4ls.bin | mode=AVX2 Q4_0-LS x Q8_0 (maddubs) | L=8 C=576 k=2 H=8 d_s=24 d_ff=1066 | threads=6 | live_weight_RAM=16519.75 KiB | brain_state=5292.00 KiB (seen=0 B)\nThroughput (6T spin-pool, 512 B, 0 MB VRAM): 704.7 B/s (1.419 ms/byte)",
+    "speed_28m_q2_6T": "Loaded living_mem_28m_q2ls.bin | mode=AVX2 Q2_LS x Q8_0 (maddubs) | L=8 C=576 k=2 H=8 d_s=24 d_ff=1066 | threads=6 | live_weight_RAM=9513.25 KiB | brain_state=5292.00 KiB (seen=0 B)\nThroughput (6T spin-pool, 512 B, 0 MB VRAM): 679.1 B/s (1.473 ms/byte)",
+    "eval_28m_q4_py16k_static": "Loaded living_mem_28m_q4ls.bin | mode=AVX2 Q4_0-LS x Q8_0 (maddubs) | L=8 C=576 k=2 H=8 d_s=24 d_ff=1066 | threads=6 | live_weight_RAM=16519.75 KiB | brain_state=5292.00 KiB (seen=0 B)\nContinuous Eval (16383 bytes, online_lr=0.0000, 0 MB VRAM): bpb=1.8337 (first25%=2.0115 -> last25%=1.5717, d=-0.4399) | 719.9 B/s (1.389 ms/byte)",
+    "eval_28m_q4_py16k_online": "Loaded living_mem_28m_q4ls.bin | mode=AVX2 Q4_0-LS x Q8_0 (maddubs) | L=8 C=576 k=2 H=8 d_s=24 d_ff=1066 | threads=6 | live_weight_RAM=16519.75 KiB | brain_state=6445.00 KiB (seen=0 B)\nContinuous Eval (16383 bytes, online_lr=0.0800, 0 MB VRAM): bpb=1.6622 (first25%=1.9314 -> last25%=1.3989, d=-0.5325) | 698.7 B/s (1.431 ms/byte)\nSaved living brain state to living_mem_28m_py.brain (6445.00 KiB, bytes_seen=16383)",
+    "eval_28m_q2_py16k_static": "Loaded living_mem_28m_q2ls.bin | mode=AVX2 Q2_LS x Q8_0 (maddubs) | L=8 C=576 k=2 H=8 d_s=24 d_ff=1066 | threads=6 | live_weight_RAM=9513.25 KiB | brain_state=5292.00 KiB (seen=0 B)\nContinuous Eval (16383 bytes, online_lr=0.0000, 0 MB VRAM): bpb=2.0288 (first25%=2.2358 -> last25%=1.7875, d=-0.4482) | 645.2 B/s (1.550 ms/byte)",
+    "brain_cont_full": "Loaded living_mem_28m_q4ls.bin | mode=AVX2 Q4_0-LS x Q8_0 (maddubs) | L=8 C=576 k=2 H=8 d_s=24 d_ff=1066 | threads=4 | live_weight_RAM=16519.75 KiB | brain_state=5292.00 KiB (seen=0 B)\nIngested 84 bytes (total_seen=84 B) | last_top1=32 | last_logit0=-12.991471 | last_logit65=-2.539073",
+    "brain_cont_part1": "Loaded living_mem_28m_q4ls.bin | mode=AVX2 Q4_0-LS x Q8_0 (maddubs) | L=8 C=576 k=2 H=8 d_s=24 d_ff=1066 | threads=4 | live_weight_RAM=16519.75 KiB | brain_state=5292.00 KiB (seen=0 B)\nIngested 42 bytes (total_seen=42 B) | last_top1=32 | last_logit0=-15.205881 | last_logit65=-2.011038\nSaved living brain state to living_mem_28m_fib.brain (5292.00 KiB, bytes_seen=42)",
+    "brain_cont_part2": "Loaded living_mem_28m_q4ls.bin | mode=AVX2 Q4_0-LS x Q8_0 (maddubs) | L=8 C=576 k=2 H=8 d_s=24 d_ff=1066 | threads=4 | live_weight_RAM=16519.75 KiB | brain_state=5292.00 KiB (seen=42 B)\nIngested 42 bytes (total_seen=84 B) | last_top1=32 | last_logit0=-12.991471 | last_logit65=-2.539073",
+    "gen_28m_q4_english": "Loaded living_mem_28m_q4ls.bin | mode=AVX2 Q4_0-LS x Q8_0 (maddubs) | L=8 C=576 k=2 H=8 d_s=24 d_ff=1066 | threads=6 | live_weight_RAM=16519.75 KiB | brain_state=5292.00 KiB (seen=0 B)\nSample (180 B, temp=0.70, top_p=0.90, 649.7 B/s):\n---\nOnce upon a time, a little girl named Lily and Ben were very happy. They said, \"You are so fast! I will try you too tired to be careful when you play with me. Can you help me hold my ball magic car too?\" Lily said, \"Yes, yo\n---",
+    "gen_28m_q4_python": "Loaded living_mem_28m_q4ls.bin | mode=AVX2 Q4_0-LS x Q8_0 (maddubs) | L=8 C=576 k=2 H=8 d_s=24 d_ff=1066 | threads=6 | live_weight_RAM=16519.75 KiB | brain_state=5292.00 KiB (seen=0 B)\nSample (180 B, temp=0.70, top_p=0.90, 656.3 B/s):\n---\ndef parse_config(path):\n            if (output.endswith(\"[\") in (token, pos, format):.\n                    return NotImplemented.\n                                                                              \n---"
+  },
+  "pillar5d_v21_audit_fixes": {
+    "changes": [
+      "Eliminated duplicate scales_f32 heap allocation via on-the-fly F16C _cvtsh_ss (live_weight_RAM now 100% exact)",
+      "Fixed V>256 stack buffer overflow in BrainState::online_adapt_step via dynamic probs_buf",
+      "Fixed skipped L2 weight decay on inactive head_delta rows via exact O(1) lazy global scalar decay (head_delta_scale)",
+      "Fixed split --save-brain/--load-brain continuity under --online-lr > 0 by persisting last_flat/last_logits in BRN3 format",
+      "Added strict validation rejecting NaN/Inf, mismatched V/d_sphere, trailing garbage bytes, and truncated ref.bin files"
+    ],
+    "speed_8m_muon_q4_6T_f16c": "2063.0 B/s bench (0.485 ms/B); 2143.3 B/s on 16383 B eval (bpb=0.9717)",
+    "speed_28m_q4_6T_f16c": "608.0 B/s bench (1.645 ms/B); 683.8 B/s static eval (bpb=1.8337); 685.9 B/s online eval (bpb=1.6818, -0.1519 gain)",
+    "brain_cont_online_lr_008_delta": 0.0,
+    "brain_cont_online_full": "Ingested 26 bytes (total_seen=26 B) | last_top1=111 | last_logit0=-15.852163 | last_logit65=-1.627941",
+    "brain_cont_online_split": "Ingested 13+13 bytes via BRN3 save/load (total_seen=26 B) | last_top1=111 | last_logit0=-15.852163 | last_logit65=-1.627941",
+    "stress_120k_multidomain_py_cpp_en_py": {
+      "static_bpb": 2.2663,
+      "static_speed_bps": 678.1,
+      "online_lr_008_v21_lazy_decay_bpb": 1.9417,
+      "online_lr_008_v21_speed_bps": 677.9,
+      "online_gain_bpb": -0.3246,
+      "post_120k_en16k_fresh_bpb": 1.1959,
+      "post_120k_en16k_loaded_frozen_bpb": 1.215,
+      "post_120k_en16k_loaded_online_bpb": 1.1859
+    },
+    "corruption_rejection_tests": {
+      "truncated_brain_exit_code": 1,
+      "nan_brain_exit_code": 1,
+      "trailing_garbage_brain_exit_code": 1,
+      "truncated_ref_exit_code": 1
+    }
+  },
+  "pillar5b_28m_controls": {
+    "TrueDense-k1-28.7M+Muon": {
+      "params": 28723392,
+      "train_sec": 388.2,
+      "peak_vram_gb": 1.81,
+      "macro_1x_256": 2.2813,
+      "macro_4x_1024": 2.2545,
+      "macro_8x_2048": 2.4313,
+      "domain_1x": {
+        "english": 1.2254,
+        "python": 2.0793,
+        "cpp": 3.5393
+      },
+      "domain_4x": {
+        "english": 1.1681,
+        "python": 2.1781,
+        "cpp": 3.4172
+      },
+      "domain_8x": {
+        "english": 1.1969,
+        "python": 2.4228,
+        "cpp": 3.6741
+      },
+      "english_quant_audit": {
+        "bpb_1x_256": 1.2526,
+        "bpb_4x_1024": 1.2009,
+        "bpb_8x_2048": 1.2205,
+        "drift_1x_8x": -0.032,
+        "q4_4x": 1.2222,
+        "q4_delta": 0.0214,
+        "q3_4x": 1.2616,
+        "q3_delta": 0.0607,
+        "q2_4x": 1.4492,
+        "q2_delta": 0.2483,
+        "q158_4x": 2.0364,
+        "q158_delta": 0.8355,
+        "sqnr_db": 28.96,
+        "s_act": 6.26,
+        "s_w": 4.87
+      }
+    },
+    "StandardGPT-SwiGLU-28.8M+Muon": {
+      "params": 28805200,
+      "train_sec": 161.6,
+      "peak_vram_gb": 1.26,
+      "macro_1x_256": 2.3338,
+      "macro_4x_1024": 2.3427,
+      "macro_8x_2048": 2.5593,
+      "domain_1x": {
+        "english": 1.2775,
+        "python": 2.1707,
+        "cpp": 3.5531
+      },
+      "domain_4x": {
+        "english": 1.2844,
+        "python": 2.3118,
+        "cpp": 3.432
+      },
+      "domain_8x": {
+        "english": 1.3905,
+        "python": 2.574,
+        "cpp": 3.7134
+      },
+      "english_quant_audit": {
+        "bpb_1x_256": 1.2898,
+        "bpb_4x_1024": 1.325,
+        "bpb_8x_2048": 1.4363,
+        "drift_1x_8x": 0.1465,
+        "q4_4x": 1.3583,
+        "q4_delta": 0.0333,
+        "q3_4x": 1.4961,
+        "q3_delta": 0.1711,
+        "q2_4x": 1.8725,
+        "q2_delta": 0.5475,
+        "q158_4x": 2.6908,
+        "q158_delta": 1.3658,
+        "sqnr_db": 28.32,
+        "s_act": 6.62,
+        "s_w": 5.49
+      }
+    }
+  }
+}

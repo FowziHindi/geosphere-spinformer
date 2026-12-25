@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use this software or benchmark suite, please cite it using these metadata."
+title: "GeoSphere-Spinformer: Riemannian Hyperspherical Sequence Models, Non-Abelian Cayley Recurrences, and Bare-Metal C++20 Living Memory"
+version: "0.1.0"
+date-released: 2026-12-25
+license: MIT
+authors:
+  - family-names: Hindi
+    given-names: Fowzi

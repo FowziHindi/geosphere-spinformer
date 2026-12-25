@@ -1,0 +1,250 @@
+{
+  "part_a_3seed_1m": {
+    "corpus": {
+      "n_files_train": 805,
+      "n_files_val": 110,
+      "train_bytes": 2399637,
+      "val_bytes": 419190
+    },
+    "models": {
+      "TrueDense-k1-1.15M": {
+        "params": 1153936,
+        "bpb_1x_256": "2.1882 +- 0.0075",
+        "bpb_4x_1024": "2.1434 +- 0.0120",
+        "bpb_8x_2048": "2.1854 +- 0.0137",
+        "q4_4x": "2.2358 +- 0.0112",
+        "s_act": "4.2567 +- 0.2173",
+        "runs": [
+          {
+            "seed": 42,
+            "params": 1153936,
+            "sec": 78.2,
+            "bpb_1x_256": 2.1964,
+            "bpb_4x_1024": 2.1572,
+            "bpb_8x_2048": 2.2003,
+            "q4_4x": 2.2453,
+            "q4_delta": 0.0882,
+            "q3_4x": 2.3322,
+            "sqnr_db": 24.85,
+            "s_act": 4.42
+          },
+          {
+            "seed": 137,
+            "params": 1153936,
+            "sec": 81.2,
+            "bpb_1x_256": 2.1818,
+            "bpb_4x_1024": 2.1366,
+            "bpb_8x_2048": 2.1733,
+            "q4_4x": 2.2235,
+            "q4_delta": 0.087,
+            "q3_4x": 2.3195,
+            "sqnr_db": 24.6,
+            "s_act": 4.34
+          },
+          {
+            "seed": 2026,
+            "params": 1153936,
+            "sec": 82.4,
+            "bpb_1x_256": 2.1864,
+            "bpb_4x_1024": 2.1364,
+            "bpb_8x_2048": 2.1826,
+            "q4_4x": 2.2386,
+            "q4_delta": 0.1022,
+            "q3_4x": 2.326,
+            "sqnr_db": 24.3,
+            "s_act": 4.01
+          }
+        ]
+      },
+      "Kronecker-k2-1.15M": {
+        "params": 1151176,
+        "bpb_1x_256": "2.1869 +- 0.0074",
+        "bpb_4x_1024": "2.1457 +- 0.0059",
+        "bpb_8x_2048": "2.1895 +- 0.0100",
+        "q4_4x": "2.2453 +- 0.0052",
+        "s_act": "5.0133 +- 0.4852",
+        "runs": [
+          {
+            "seed": 42,
+            "params": 1151176,
+            "sec": 66.8,
+            "bpb_1x_256": 2.1784,
+            "bpb_4x_1024": 2.1413,
+            "bpb_8x_2048": 2.1819,
+            "q4_4x": 2.2398,
+            "q4_delta": 0.0985,
+            "q3_4x": 2.3527,
+            "sqnr_db": 24.08,
+            "s_act": 5.57
+          },
+          {
+            "seed": 137,
+            "params": 1151176,
+            "sec": 73.1,
+            "bpb_1x_256": 2.1916,
+            "bpb_4x_1024": 2.1524,
+            "bpb_8x_2048": 2.2008,
+            "q4_4x": 2.2502,
+            "q4_delta": 0.0979,
+            "q3_4x": 2.3541,
+            "sqnr_db": 24.0,
+            "s_act": 4.79
+          },
+          {
+            "seed": 2026,
+            "params": 1151176,
+            "sec": 73.2,
+            "bpb_1x_256": 2.1907,
+            "bpb_4x_1024": 2.1434,
+            "bpb_8x_2048": 2.1858,
+            "q4_4x": 2.2458,
+            "q4_delta": 0.1024,
+            "q3_4x": 2.3803,
+            "sqnr_db": 24.2,
+            "s_act": 4.68
+          }
+        ]
+      },
+      "GeoSphere-k2-1.15M(S^17)": {
+        "params": 1148712,
+        "bpb_1x_256": "2.1751 +- 0.0059",
+        "bpb_4x_1024": "2.1333 +- 0.0068",
+        "bpb_8x_2048": "2.1759 +- 0.0028",
+        "q4_4x": "2.2296 +- 0.0038",
+        "s_act": "3.7767 +- 0.0666",
+        "runs": [
+          {
+            "seed": 42,
+            "params": 1148712,
+            "sec": 75.3,
+            "bpb_1x_256": 2.1816,
+            "bpb_4x_1024": 2.1402,
+            "bpb_8x_2048": 2.1783,
+            "q4_4x": 2.227,
+            "q4_delta": 0.0868,
+            "q3_4x": 2.3375,
+            "sqnr_db": 24.2,
+            "s_act": 3.85
+          },
+          {
+            "seed": 137,
+            "params": 1148712,
+            "sec": 83.5,
+            "bpb_1x_256": 2.1734,
+            "bpb_4x_1024": 2.1331,
+            "bpb_8x_2048": 2.1729,
+            "q4_4x": 2.2278,
+            "q4_delta": 0.0947,
+            "q3_4x": 2.339,
+            "sqnr_db": 24.1,
+            "s_act": 3.72
+          },
+          {
+            "seed": 2026,
+            "params": 1148712,
+            "sec": 80.6,
+            "bpb_1x_256": 2.1702,
+            "bpb_4x_1024": 2.1266,
+            "bpb_8x_2048": 2.1766,
+            "q4_4x": 2.2339,
+            "q4_delta": 0.1073,
+            "q3_4x": 2.3357,
+            "sqnr_db": 24.2,
+            "s_act": 3.76
+          }
+        ]
+      }
+    }
+  },
+  "part_b_8m_tinystories": {
+    "corpus": {
+      "total_stories": 27630,
+      "train_stories": 24574,
+      "val_stories": 3056,
+      "train_bytes": 20000663,
+      "val_bytes": 2501936
+    },
+    "models": {
+      "TrueDense-k1-8.2M": {
+        "neural_params": 8203294,
+        "hash_mib": 0.0,
+        "sec": 318.1,
+        "bpb_1x_256": 1.1766,
+        "bpb_4x_1024": 1.1513,
+        "bpb_8x_2048": 1.1403,
+        "drift_1x_8x": -0.0363,
+        "q4_4x": 1.1853,
+        "q4_delta": 0.034,
+        "q3_4x": 1.209,
+        "q3_delta": 0.0577,
+        "sqnr_db": 30.56,
+        "s_act": 5.26,
+        "prefill_2048_ms": 123.69,
+        "prefill_2048_vram_mb": 116.0,
+        "prefill_8192_ms": 426.21,
+        "prefill_8192_vram_mb": 299.7,
+        "sample_200b": "Once upon a time, a little girl named Lily had a pretty dog who was so happy. She saw that Sam and Mia liked the dishwasher and said, \"No, what are you doing?\" The dog said, \"Yes, it's not my toy car. Let's go on a big tree with the ball and h"
+      },
+      "Kronecker-k2-8.3M": {
+        "neural_params": 8299876,
+        "hash_mib": 0.0,
+        "sec": 327.7,
+        "bpb_1x_256": 1.1702,
+        "bpb_4x_1024": 1.1421,
+        "bpb_8x_2048": 1.1323,
+        "drift_1x_8x": -0.038,
+        "q4_4x": 1.1852,
+        "q4_delta": 0.0431,
+        "q3_4x": 1.2125,
+        "q3_delta": 0.0704,
+        "sqnr_db": 30.24,
+        "s_act": 8.5,
+        "prefill_2048_ms": 122.65,
+        "prefill_2048_vram_mb": 218.4,
+        "prefill_8192_ms": 430.1,
+        "prefill_8192_vram_mb": 606.5,
+        "sample_200b": "Once upon a time, a little girl named Lily came to a tree. She was so excited to show it to her friends and said, \"Stop, you have to go on the sky! What is the big dog?\" Lily asked. The bird liked to play with it. She could not find her book a"
+      },
+      "GeoSphere-k2-8.3M(S^21)": {
+        "neural_params": 8291108,
+        "hash_mib": 0.0,
+        "sec": 410.1,
+        "bpb_1x_256": 1.1178,
+        "bpb_4x_1024": 1.0896,
+        "bpb_8x_2048": 1.0776,
+        "drift_1x_8x": -0.0401,
+        "q4_4x": 1.1281,
+        "q4_delta": 0.0385,
+        "q3_4x": 1.1588,
+        "q3_delta": 0.0692,
+        "sqnr_db": 29.64,
+        "s_act": 4.35,
+        "prefill_2048_ms": 125.55,
+        "prefill_2048_vram_mb": 220.4,
+        "prefill_8192_ms": 425.37,
+        "prefill_8192_vram_mb": 611.0,
+        "sample_200b": "Once upon a time, a little girl named Lily lived in a small house with her mom. She had many peaches and found the mess. She liked to play with the snow all day long. One day, the magic wand felt sad.\nAs she picked it, so she did not want to s"
+      },
+      "GeoSphere-k2-8.3M+C+H": {
+        "neural_params": 8296618,
+        "hash_mib": 4.0,
+        "sec": 499.2,
+        "bpb_1x_256": 1.08,
+        "bpb_4x_1024": 1.0282,
+        "bpb_8x_2048": 1.0146,
+        "drift_1x_8x": -0.0654,
+        "q4_4x": 1.0657,
+        "q4_delta": 0.0375,
+        "q3_4x": 1.0939,
+        "q3_delta": 0.0657,
+        "sqnr_db": 29.41,
+        "s_act": 4.29,
+        "prefill_2048_ms": 240.18,
+        "prefill_2048_vram_mb": 268.2,
+        "prefill_8192_ms": 849.0,
+        "prefill_8192_vram_mb": 2227.0,
+        "sample_200b": "Once upon a time, a little girl named Lily came to the frog. She wanted to play with the frog. She put on the played all day and started to play. Lily looked at the magic started to clean up the magic started to clean the cat. The cat caught t"
+      }
+    }
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "SU2-LLG(K=4)": {
+    "neural_params": 176421,
+    "hash_mib_fp16": 0.0,
+    "sec": 43.3,
+    "bpb_1x": 2.3029,
+    "bpb_4x": 2.2726,
+    "drift_1x_4x": -0.0303,
+    "k_plus2_4x_bpb": 2.8198,
+    "gates": {}
+  },
+  "SU2-LLG+Copy": {
+    "neural_params": 176714,
+    "hash_mib_fp16": 0.0,
+    "sec": 40.6,
+    "bpb_1x": 2.1819,
+    "bpb_4x": 1.9688,
+    "drift_1x_4x": -0.2131,
+    "k_plus2_4x_bpb": 2.3909,
+    "gates": {
+      "g_copy": 1.492
+    }
+  },
+  "SU2-LLG+Copy+Hash": {
+    "neural_params": 181099,
+    "hash_mib_fp16": 1.0,
+    "sec": 41.7,
+    "bpb_1x": 1.7448,
+    "bpb_4x": 1.6262,
+    "drift_1x_4x": -0.1186,
+    "k_plus2_4x_bpb": 1.7841,
+    "gates": {
+      "g_copy": 1.109,
+      "g_hash": 0.99
+    }
+  },
+  "LoopedGPT+Copy": {
+    "neural_params": 177381,
+    "hash_mib_fp16": 0.0,
+    "sec": 29.0,
+    "bpb_1x": 1.8265,
+    "bpb_4x": 2.5064,
+    "drift_1x_4x": 0.6799,
+    "k_plus2_4x_bpb": null,
+    "gates": {
+      "g_copy": 2.155
+    }
+  }
+}

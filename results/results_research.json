@@ -1,0 +1,83 @@
+{
+  "exp_a_mqar": {
+    "LoopedGPT(K=4)": {
+      "params": 76553,
+      "sec": 50.5,
+      "acc_1x_16p": 14.0,
+      "acc_2x_32p": 9.72,
+      "acc_3x_44p": 7.96,
+      "acc_2x_k8": 9.07
+    },
+    "SU2-LLG(EMA)": {
+      "params": 59046,
+      "sec": 78.7,
+      "acc_1x_16p": 4.79,
+      "acc_2x_32p": 4.29,
+      "acc_3x_44p": 3.96,
+      "acc_2x_k8": 4.3
+    },
+    "SU2-LLG+Copy+Hash": {
+      "params": 191900,
+      "sec": 86.6,
+      "acc_1x_16p": 23.49,
+      "acc_2x_32p": 23.84,
+      "acc_3x_44p": 22.28,
+      "acc_2x_k8": 23.58
+    },
+    "DeltaSpin-LLG(Ours)": {
+      "params": 59618,
+      "sec": 109.1,
+      "acc_1x_16p": 24.96,
+      "acc_2x_32p": 17.84,
+      "acc_3x_44p": 14.33,
+      "acc_2x_k8": 13.22
+    }
+  },
+  "exp_b_byte_lm": {
+    "DeltaSpin-LLG(0Hash)": {
+      "neural_params": 166353,
+      "hash_mib_fp16": 0.0,
+      "sec": 87.6,
+      "bpb_1x": 2.0904,
+      "bpb_4x": 2.0597,
+      "drift_1x_4x": -0.0306,
+      "lyap": -0.002,
+      "s_act": 1.73,
+      "k_scaling_4x": {
+        "K=4": 2.0597,
+        "K=6": 2.0767,
+        "K=8": 2.2848,
+        "K=12": 3.0242,
+        "K=16": 3.6807
+      }
+    },
+    "DeltaSpin+Copy(0Hash)": {
+      "neural_params": 166598,
+      "hash_mib_fp16": 0.0,
+      "sec": 92.4,
+      "bpb_1x": 1.9804,
+      "bpb_4x": 1.8061,
+      "drift_1x_4x": -0.1743,
+      "lyap": -0.016,
+      "s_act": 1.73,
+      "k_scaling_4x": {
+        "K=4": 1.8052,
+        "K=6": 1.8128,
+        "K=8": 1.9479,
+        "K=12": 2.4208,
+        "K=16": 2.8355
+      }
+    },
+    "LoopedGPT+Copy+Hash": {
+      "neural_params": 181598,
+      "hash_mib_fp16": 1.0,
+      "sec": 28.9,
+      "bpb_1x": 1.6562,
+      "bpb_4x": 1.6892,
+      "drift_1x_4x": 0.033,
+      "lyap": 0.166,
+      "s_act": 4.26,
+      "k_scaling_4x": {}
+    }
+  }
+}

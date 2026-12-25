@@ -1,0 +1,266 @@
+{
+  "part1a_3seed_0hash": {
+    "TiedLoopedGPT(0H)": {
+      "neural_params": 183448,
+      "bpb_1x": "2.3741 +- 0.0207",
+      "bpb_4x": "3.1048 +- 0.1977",
+      "drift": "0.7307 +- 0.1840",
+      "q4ls_delta_4x": "0.7156 +- 0.0544",
+      "s_act": "3.6300 +- 0.3559",
+      "runs": [
+        {
+          "seed": 42,
+          "neural_params": 183448,
+          "hash_mib": 0.0,
+          "sec": 29.6,
+          "bpb_1x": 2.3844,
+          "bpb_4x": 3.0239,
+          "drift": 0.6395,
+          "q4ls_delta_4x": 0.7502,
+          "s_act": 4.0,
+          "lyap": 0.295,
+          "e64": null,
+          "k_curve": {}
+        },
+        {
+          "seed": 137,
+          "neural_params": 183448,
+          "hash_mib": 0.0,
+          "sec": 26.3,
+          "bpb_1x": 2.3876,
+          "bpb_4x": 3.3301,
+          "drift": 0.9425,
+          "q4ls_delta_4x": 0.7436,
+          "s_act": 3.29,
+          "lyap": 0.28,
+          "e64": null,
+          "k_curve": {}
+        },
+        {
+          "seed": 2026,
+          "neural_params": 183448,
+          "hash_mib": 0.0,
+          "sec": 24.7,
+          "bpb_1x": 2.3503,
+          "bpb_4x": 2.9603,
+          "drift": 0.61,
+          "q4ls_delta_4x": 0.6529,
+          "s_act": 3.6,
+          "lyap": 0.285,
+          "e64": null,
+          "k_curve": {}
+        }
+      ]
+    },
+    "TiedEuclidDelta(0H)": {
+      "neural_params": 188092,
+      "bpb_1x": "2.1247 +- 0.0298",
+      "bpb_4x": "2.0910 +- 0.0306",
+      "drift": "-0.0338 +- 0.0016",
+      "q4ls_delta_4x": "0.5775 +- 0.0496",
+      "s_act": "3.7567 +- 0.2026",
+      "runs": [
+        {
+          "seed": 42,
+          "neural_params": 188092,
+          "hash_mib": 0.0,
+          "sec": 40.1,
+          "bpb_1x": 2.0963,
+          "bpb_4x": 2.0609,
+          "drift": -0.0354,
+          "q4ls_delta_4x": 0.542,
+          "s_act": 3.53,
+          "lyap": 0.713,
+          "e64": null,
+          "k_curve": {}
+        },
+        {
+          "seed": 137,
+          "neural_params": 188092,
+          "hash_mib": 0.0,
+          "sec": 39.9,
+          "bpb_1x": 2.122,
+          "bpb_4x": 2.0899,
+          "drift": -0.0322,
+          "q4ls_delta_4x": 0.5564,
+          "s_act": 3.82,
+          "lyap": 0.666,
+          "e64": null,
+          "k_curve": {}
+        },
+        {
+          "seed": 2026,
+          "neural_params": 188092,
+          "hash_mib": 0.0,
+          "sec": 43.2,
+          "bpb_1x": 2.1558,
+          "bpb_4x": 2.1221,
+          "drift": -0.0337,
+          "q4ls_delta_4x": 0.6342,
+          "s_act": 3.92,
+          "lyap": 0.678,
+          "e64": null,
+          "k_curve": {}
+        }
+      ]
+    },
+    "SO3-BoltzmannV2(0H)": {
+      "neural_params": 176515,
+      "bpb_1x": "2.5583 +- 0.0198",
+      "bpb_4x": "2.5353 +- 0.0197",
+      "drift": "-0.0230 +- 0.0084",
+      "q4ls_delta_4x": "0.1404 +- 0.0183",
+      "s_act": "1.7300 +- 0.0000",
+      "runs": [
+        {
+          "seed": 42,
+          "neural_params": 176515,
+          "hash_mib": 0.0,
+          "sec": 119.0,
+          "bpb_1x": 2.5415,
+          "bpb_4x": 2.5137,
+          "drift": -0.0278,
+          "q4ls_delta_4x": 0.1575,
+          "s_act": 1.73,
+          "lyap": -0.096,
+          "e64": [
+            -547.28,
+            -907.03,
+            6e-05
+          ],
+          "k_curve": {
+            "K=4": 2.5128,
+            "K=6": 2.4623,
+            "K=8": 2.4868,
+            "K=16": 2.5475,
+            "K=64": 2.5534
+          }
+        },
+        {
+          "seed": 137,
+          "neural_params": 176515,
+          "hash_mib": 0.0,
+          "sec": 119.0,
+          "bpb_1x": 2.5532,
+          "bpb_4x": 2.5399,
+          "drift": -0.0133,
+          "q4ls_delta_4x": 0.1211,
+          "s_act": 1.73,
+          "lyap": -0.123,
+          "e64": [
+            -410.72,
+            -672.35,
+            0.0
+          ],
+          "k_curve": {
+            "K=4": 2.538,
+            "K=6": 2.4895,
+            "K=8": 2.5123,
+            "K=16": 2.5725,
+            "K=64": 2.5845
+          }
+        },
+        {
+          "seed": 2026,
+          "neural_params": 176515,
+          "hash_mib": 0.0,
+          "sec": 114.5,
+          "bpb_1x": 2.5802,
+          "bpb_4x": 2.5522,
+          "drift": -0.028,
+          "q4ls_delta_4x": 0.1426,
+          "s_act": 1.73,
+          "lyap": -0.134,
+          "e64": [
+            -475.12,
+            -791.16,
+            6e-05
+          ],
+          "k_curve": {
+            "K=4": 2.5509,
+            "K=6": 2.5136,
+            "K=8": 2.5394,
+            "K=16": 2.6138,
+            "K=64": 2.6315
+          }
+        }
+      ]
+    }
+  },
+  "part1b_matched_hash": {
+    "TiedLoopedGPT+C+H": {
+      "seed": 42,
+      "neural_params": 187822,
+      "hash_mib": 1.0,
+      "sec": 29.0,
+      "bpb_1x": 1.8683,
+      "bpb_4x": 1.7693,
+      "drift": -0.0991,
+      "q4ls_delta_4x": 0.5933,
+      "s_act": 3.7,
+      "lyap": 0.213,
+      "e64": null,
+      "k_curve": {}
+    },
+    "TiedEuclidDelta+C+H": {
+      "seed": 42,
+      "neural_params": 192410,
+      "hash_mib": 1.0,
+      "sec": 47.9,
+      "bpb_1x": 1.7378,
+      "bpb_4x": 1.6234,
+      "drift": -0.1144,
+      "q4ls_delta_4x": 0.3646,
+      "s_act": 2.76,
+      "lyap": 0.628,
+      "e64": null,
+      "k_curve": {}
+    },
+    "SO3-BoltzmannV2+C+H": {
+      "seed": 42,
+      "neural_params": 181001,
+      "hash_mib": 1.0,
+      "sec": 121.3,
+      "bpb_1x": 1.8215,
+      "bpb_4x": 1.7033,
+      "drift": -0.1182,
+      "q4ls_delta_4x": 0.0452,
+      "s_act": 1.73,
+      "lyap": -0.241,
+      "e64": [
+        -2487.16,
+        -3167.35,
+        0.0
+      ],
+      "k_curve": {
+        "K=4": 1.7034,
+        "K=6": 1.6843,
+        "K=8": 1.6909,
+        "K=16": 1.7032,
+        "K=64": 1.7037
+      }
+    }
+  },
+  "part2_extreme_4x_mqar": {
+    "TiedEuclidDelta": {
+      "params": 94689,
+      "sec": 111.3,
+      "acc_1x_16p": 94.68,
+      "acc_2x_32p": 77.01,
+      "acc_3x_48p": 59.92,
+      "acc_4x_64p": 47.86,
+      "acc_2x_k64": null,
+      "q4ls_2x": 62.67
+    },
+    "SO3-BoltzmannV2": {
+      "params": 81740,
+      "sec": 303.4,
+      "acc_1x_16p": 99.4,
+      "acc_2x_32p": 91.83,
+      "acc_3x_48p": 77.12,
+      "acc_4x_64p": 60.97,
+      "acc_2x_k64": 92.41,
+      "q4ls_2x": 88.41
+    }
+  }
+}

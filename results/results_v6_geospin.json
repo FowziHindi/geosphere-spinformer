@@ -1,0 +1,108 @@
+{
+  "GeoSpin-SO3(0H)": {
+    "neural_params": 178522,
+    "hash_mib": 0.0,
+    "sec": 86.1,
+    "bpb_1x": 1.8291,
+    "bpb_4x": 1.7964,
+    "drift": -0.0327,
+    "q4_w_4x": 1.9085,
+    "q4_w_delta": 0.1121,
+    "q4_wa_4x": 1.91,
+    "q4_wa_delta": 0.1136,
+    "q3_wa_4x": 2.4013,
+    "q3_wa_delta": 0.605,
+    "s_act": 1.73,
+    "lyap": 0.24,
+    "sqnr_db": {
+      "rep_w4_sqnr_db": 8.54,
+      "rep_w4a4_sqnr_db": 8.43,
+      "logit_w4_sqnr_db": 19.05,
+      "logit_w4a4_sqnr_db": 18.97
+    },
+    "e64": null,
+    "k_curve": {}
+  },
+  "GeoSpin-Axis(0H)": {
+    "neural_params": 181312,
+    "hash_mib": 0.0,
+    "sec": 84.7,
+    "bpb_1x": 1.8233,
+    "bpb_4x": 1.7913,
+    "drift": -0.032,
+    "q4_w_4x": 1.8946,
+    "q4_w_delta": 0.1033,
+    "q4_wa_4x": 1.8964,
+    "q4_wa_delta": 0.1051,
+    "q3_wa_4x": 2.3476,
+    "q3_wa_delta": 0.5563,
+    "s_act": 1.73,
+    "lyap": 0.2,
+    "sqnr_db": {
+      "rep_w4_sqnr_db": 9.32,
+      "rep_w4a4_sqnr_db": 9.18,
+      "logit_w4_sqnr_db": 19.94,
+      "logit_w4a4_sqnr_db": 19.85
+    },
+    "e64": null,
+    "k_curve": {}
+  },
+  "GeoSpin-Axis+Eq(0H)": {
+    "neural_params": 181589,
+    "hash_mib": 0.0,
+    "sec": 146.5,
+    "bpb_1x": 1.85,
+    "bpb_4x": 1.815,
+    "drift": -0.035,
+    "q4_w_4x": 1.9259,
+    "q4_w_delta": 0.1109,
+    "q4_wa_4x": 1.9276,
+    "q4_wa_delta": 0.1127,
+    "q3_wa_4x": 2.2772,
+    "q3_wa_delta": 0.4622,
+    "s_act": 1.73,
+    "lyap": 0.202,
+    "sqnr_db": {
+      "rep_w4_sqnr_db": 9.63,
+      "rep_w4a4_sqnr_db": 9.48,
+      "logit_w4_sqnr_db": 19.61,
+      "logit_w4a4_sqnr_db": 19.51
+    },
+    "e64": [
+      -103.77,
+      -104.61,
+      1e-05
+    ],
+    "k_curve": {
+      "K=4": 1.8149,
+      "K=6": 1.8144,
+      "K=8": 1.8143,
+      "K=16": 1.8143,
+      "K=64": 1.8143
+    }
+  },
+  "GeoSpin-Axis+C+H": {
+    "neural_params": 185702,
+    "hash_mib": 1.0,
+    "sec": 82.9,
+    "bpb_1x": 1.6303,
+    "bpb_4x": 1.505,
+    "drift": -0.1253,
+    "q4_w_4x": 1.5353,
+    "q4_w_delta": 0.0303,
+    "q4_wa_4x": 1.536,
+    "q4_wa_delta": 0.0309,
+    "q3_wa_4x": 1.6686,
+    "q3_wa_delta": 0.1636,
+    "s_act": 1.73,
+    "lyap": 0.162,
+    "sqnr_db": {
+      "rep_w4_sqnr_db": 10.79,
+      "rep_w4a4_sqnr_db": 10.59,
+      "logit_w4_sqnr_db": 21.57,
+      "logit_w4a4_sqnr_db": 21.42
+    },
+    "e64": null,
+    "k_curve": {}
+  }
+}

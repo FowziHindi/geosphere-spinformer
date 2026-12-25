@@ -1,0 +1,125 @@
+{
+  "corpus": {
+    "train_bytes": 5996544,
+    "val_bytes": 589824,
+    "domain_train_bytes": {
+      "english": 2000000,
+      "python": 2000000,
+      "cpp": 2000000
+    },
+    "domain_val_bytes": {
+      "english": 200000,
+      "python": 200000,
+      "cpp": 200000
+    }
+  },
+  "bpe_vocab": 2048,
+  "bpe_val_bytes_per_tok": 2.387,
+  "flops_budget_tflops": 69.893,
+  "models": {
+    "PureByte-GeoSphere-3.0M": {
+      "params": 2982524,
+      "steps": 800,
+      "tflops": 69.893,
+      "sec": 139.0,
+      "bpb_1x_256B": 2.4822,
+      "bpb_4x_1024B": 2.4017,
+      "bpb_8x_2048B": 2.4865,
+      "domain_1x_bpb": {
+        "english": 1.4428,
+        "python": 2.2411,
+        "cpp": 3.7627
+      },
+      "domain_4x_bpb": {
+        "english": 1.3981,
+        "python": 2.1938,
+        "cpp": 3.6132
+      },
+      "domain_8x_bpb": {
+        "english": 1.3962,
+        "python": 2.2408,
+        "cpp": 3.8226
+      }
+    },
+    "GeoPatch-Byte2Concept-3.0M": {
+      "params": 2958608,
+      "steps": 1649,
+      "actual_tflops": 67.253,
+      "mean_patch_ratio": 2.523,
+      "sec": 472.0,
+      "bpb_1x_256B": 2.5571,
+      "bpb_4x_1024B": 2.4777,
+      "bpb_8x_2048B": 2.5697,
+      "domain_1x_bpb": {
+        "english": 1.5125,
+        "python": 2.3617,
+        "cpp": 3.7972
+      },
+      "domain_4x_bpb": {
+        "english": 1.4755,
+        "python": 2.3229,
+        "cpp": 3.6346
+      },
+      "domain_8x_bpb": {
+        "english": 1.4548,
+        "python": 2.3523,
+        "cpp": 3.9019
+      },
+      "at_matched_bytes_800": {
+        "step": 800,
+        "bpb_1x_256B": 2.6698,
+        "bpb_4x_1024B": 2.5844
+      }
+    },
+    "StandardGPT-BPE(T=107tok~256B)": {
+      "params": 3129968,
+      "steps": 2393,
+      "tflops": 69.905,
+      "sec": 61.5,
+      "bpb_1x_256B": 2.4406,
+      "bpb_4x_1024B": 2.5044,
+      "bpb_8x_2048B": 2.6744,
+      "bpb_at_train_ctx": 2.4141,
+      "domain_1x_bpb": {
+        "english": 1.1932,
+        "python": 2.2289,
+        "cpp": 3.8997
+      },
+      "domain_4x_bpb": {
+        "english": 1.2684,
+        "python": 2.3803,
+        "cpp": 3.8644
+      },
+      "domain_8x_bpb": {
+        "english": 1.4111,
+        "python": 2.4209,
+        "cpp": 4.1911
+      }
+    },
+    "StandardGPT-BPE(T=256tok~610B)": {
+      "params": 3129968,
+      "steps": 909,
+      "tflops": 69.922,
+      "sec": 23.3,
+      "bpb_1x_256B": 2.4221,
+      "bpb_4x_1024B": 2.3927,
+      "bpb_8x_2048B": 2.4915,
+      "bpb_at_train_ctx": 2.3938,
+      "domain_1x_bpb": {
+        "english": 1.2952,
+        "python": 2.2225,
+        "cpp": 3.7487
+      },
+      "domain_4x_bpb": {
+        "english": 1.2726,
+        "python": 2.2778,
+        "cpp": 3.6276
+      },
+      "domain_8x_bpb": {
+        "english": 1.3564,
+        "python": 2.2927,
+        "cpp": 3.8254
+      }
+    }
+  }
+}

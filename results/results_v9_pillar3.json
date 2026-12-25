@@ -1,0 +1,169 @@
+{
+  "part3a_loxo_cayley": {
+    "a5_60state": {
+      "GeoSphere-k2(baseline)": {
+        "params": 66364,
+        "sec": 73.5,
+        "acc_1x_16": 13.69,
+        "ood_2x_tail": 1.56,
+        "ood_4x_tail": 1.88,
+        "ood_8x_tail": 1.74,
+        "q4ls_4x_tail": 1.81
+      },
+      "Kronecker-k2(baseline)": {
+        "params": 66812,
+        "sec": 54.0,
+        "acc_1x_16": 12.65,
+        "ood_2x_tail": 1.71,
+        "ood_4x_tail": 1.47,
+        "ood_8x_tail": 1.72,
+        "q4ls_4x_tail": 1.73
+      },
+      "LoxoCayley(SO3,8H)": {
+        "params": 99232,
+        "sec": 78.3,
+        "acc_1x_16": 10.64,
+        "ood_2x_tail": 1.94,
+        "ood_4x_tail": 1.61,
+        "ood_8x_tail": 1.73,
+        "q4ls_4x_tail": 1.82
+      },
+      "LoxoCayley(SO4,6H)": {
+        "params": 73116,
+        "sec": 91.9,
+        "acc_1x_16": 8.55,
+        "ood_2x_tail": 1.87,
+        "ood_4x_tail": 1.7,
+        "ood_8x_tail": 1.7,
+        "q4ls_4x_tail": 1.64
+      },
+      "GRUControl(128)": {
+        "params": 114492,
+        "sec": 13.0,
+        "steps": 3000,
+        "acc_1x_16": 31.49,
+        "ood_2x_tail": 5.42,
+        "ood_4x_tail": 2.96,
+        "ood_8x_tail": 2.19,
+        "q4ls_4x_tail": 2.16
+      },
+      "Unitary-1xRank2Loxo-SO3": {
+        "params": 40760,
+        "sec": 92.2,
+        "steps": 6000,
+        "acc_1x_16": 81.72,
+        "ood_2x_tail": 50.18,
+        "ood_4x_tail": 21.74,
+        "ood_8x_tail": 6.99,
+        "q4ls_4x_tail": 2.22
+      },
+      "Unitary-FullSkew-SO5": {
+        "params": 54040,
+        "sec": 68.6,
+        "steps": 6000,
+        "acc_1x_16": 99.84,
+        "ood_2x_tail": 93.33,
+        "ood_4x_tail": 69.49,
+        "ood_8x_tail": 26.73,
+        "q4ls_4x_tail": 23.84
+      },
+      "Unitary-2xRank2Loxo-SO5": {
+        "params": 53320,
+        "sec": 109.6,
+        "steps": 6000,
+        "acc_1x_16": 100.0,
+        "ood_2x_tail": 100.0,
+        "ood_4x_tail": 99.85,
+        "ood_8x_tail": 96.35,
+        "q4ls_4x_tail": 3.07
+      }
+    },
+    "d4_and_z2_check": {
+      "parity_z2": {
+        "params": 36471,
+        "sec": 24.8,
+        "acc_1x_16": 100.0,
+        "ood_4x_tail": 94.64,
+        "ood_8x_tail": 76.09
+      },
+      "dihedral_d4": {
+        "params": 36956,
+        "sec": 36.6,
+        "acc_1x_16": 100.0,
+        "ood_4x_tail": 100.0,
+        "ood_8x_tail": 89.2
+      }
+    }
+  },
+  "part3b_geodeq": {
+    "o1_vram_proof": {
+      "K=4_peak_vram_mb": 113.13,
+      "K=16_peak_vram_mb": 113.13,
+      "K=32_peak_vram_mb": 113.13,
+      "K=64_peak_vram_mb": 113.13
+    },
+    "two_hop_recall": {
+      "GeoSphere-k2(3L)": {
+        "params": 72089,
+        "sec": 186.0,
+        "acc_1x_8ch": 20.98,
+        "acc_2x_16ch": 13.46,
+        "acc_3x_24ch": 10.11,
+        "acc_2x_k32_halt": null,
+        "acc_2x_k32_nohalt": null,
+        "mean_halt_steps_2x": null,
+        "mean_halt_steps_k32": null,
+        "q4ls_2x": 12.9
+      },
+      "LoopedGPT(K=4)": {
+        "params": 67057,
+        "sec": 114.8,
+        "acc_1x_8ch": 21.13,
+        "acc_2x_16ch": 13.76,
+        "acc_3x_24ch": 10.65,
+        "acc_2x_k32_halt": null,
+        "acc_2x_k32_nohalt": null,
+        "mean_halt_steps_2x": null,
+        "mean_halt_steps_k32": null,
+        "q4ls_2x": 13.32
+      },
+      "GeoDEQ(tail=2,Neumann3,K6)": {
+        "params": 55401,
+        "sec": 176.5,
+        "acc_1x_8ch": 99.61,
+        "acc_2x_16ch": 79.62,
+        "acc_3x_24ch": 41.76,
+        "acc_2x_k32_halt": 8.05,
+        "acc_2x_k32_nohalt": 8.05,
+        "mean_halt_steps_2x": 6.0,
+        "mean_halt_steps_k32": 32.0,
+        "q4ls_2x": 74.18
+      },
+      "GeoDEQ(tail=1,JFB-Neumann4)": {
+        "params": 55401,
+        "sec": 178.1,
+        "acc_1x_8ch": 83.18,
+        "acc_2x_16ch": 29.71,
+        "acc_3x_24ch": 11.89,
+        "acc_2x_k32_halt": 6.56,
+        "acc_2x_k32_nohalt": 6.56,
+        "mean_halt_steps_2x": 6.0,
+        "mean_halt_steps_k32": 32.0,
+        "q4ls_2x": 27.12
+      },
+      "GeoDEQ-LeafFP(tail=2,Neumann3)": {
+        "params": 55197,
+        "sec": 171.4,
+        "acc_1x_8ch": 99.31,
+        "acc_2x_16ch": 79.03,
+        "acc_3x_24ch": 45.38,
+        "acc_2x_k32_halt": 25.44,
+        "mean_halt_steps_k32": 13.92,
+        "acc_2x_k32_nohalt": 9.28,
+        "acc_2x_k64_halt": 25.2,
+        "mean_halt_steps_k64": 17.1,
+        "q4ls_2x": 71.88
+      }
+    }
+  }
+}

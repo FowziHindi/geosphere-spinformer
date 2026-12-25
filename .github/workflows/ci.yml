@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  invariants-and-cpp:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install CPU PyTorch
+        run: python -m pip install --upgrade pip && pip install torch --index-url https://download.pytorch.org/whl/cpu
+
+      - name: Compile C++20 streaming engine strictly (-Wall -Wextra -Werror)
+        run: g++ -O2 -pthread -std=c++20 -Wall -Wextra -Werror cpp/geosphere_stream_v2.cpp -o cpp/geosphere_stream_v2
+
+      - name: Run smoke suite (math invariants, T=0..3 bounds, watchdog, C++ parity, BRN3 continuity)
+        run: python reproduce.py --smoke

@@ -1,0 +1,444 @@
+{
+  "part1_3seed_unconfounded": {
+    "TrueDense-k1(RMSNorm)": {
+      "params": 176824,
+      "bpb_1x": "1.7652 +- 0.0038",
+      "bpb_4x": "1.7278 +- 0.0047",
+      "q4_wa_4x": "1.7830 +- 0.0030",
+      "q4_delta": "0.0552 +- 0.0038",
+      "s_act": "3.9533 +- 0.1026",
+      "runs": [
+        {
+          "seed": 42,
+          "params": 176824,
+          "sec": 38.9,
+          "bpb_1x": 1.765,
+          "bpb_4x": 1.7255,
+          "q4_wa_4x": 1.7796,
+          "q4_delta": 0.0541,
+          "s_act": 3.84
+        },
+        {
+          "seed": 137,
+          "params": 176824,
+          "sec": 36.7,
+          "bpb_1x": 1.7615,
+          "bpb_4x": 1.7247,
+          "q4_wa_4x": 1.7841,
+          "q4_delta": 0.0594,
+          "s_act": 3.98
+        },
+        {
+          "seed": 2026,
+          "params": 176824,
+          "sec": 36.7,
+          "bpb_1x": 1.7691,
+          "bpb_4x": 1.7332,
+          "q4_wa_4x": 1.7853,
+          "q4_delta": 0.0521,
+          "s_act": 4.04
+        }
+      ]
+    },
+    "TrueDense-k1(SiLU-resConv)": {
+      "params": 176824,
+      "bpb_1x": "1.7635 +- 0.0077",
+      "bpb_4x": "1.7267 +- 0.0099",
+      "q4_wa_4x": "1.7857 +- 0.0134",
+      "q4_delta": "0.0589 +- 0.0059",
+      "s_act": "3.8400 +- 0.1916",
+      "runs": [
+        {
+          "seed": 42,
+          "params": 176824,
+          "sec": 36.7,
+          "bpb_1x": 1.7546,
+          "bpb_4x": 1.7153,
+          "q4_wa_4x": 1.771,
+          "q4_delta": 0.0556,
+          "s_act": 3.75
+        },
+        {
+          "seed": 137,
+          "params": 176824,
+          "sec": 36.6,
+          "bpb_1x": 1.7685,
+          "bpb_4x": 1.7315,
+          "q4_wa_4x": 1.7973,
+          "q4_delta": 0.0658,
+          "s_act": 4.06
+        },
+        {
+          "seed": 2026,
+          "params": 176824,
+          "sec": 38.7,
+          "bpb_1x": 1.7673,
+          "bpb_4x": 1.7334,
+          "q4_wa_4x": 1.7888,
+          "q4_delta": 0.0554,
+          "s_act": 3.71
+        }
+      ]
+    },
+    "Kronecker-k2(RMSNorm)": {
+      "params": 177646,
+      "bpb_1x": "1.7692 +- 0.0112",
+      "bpb_4x": "1.7319 +- 0.0120",
+      "q4_wa_4x": "1.8019 +- 0.0091",
+      "q4_delta": "0.0700 +- 0.0036",
+      "s_act": "4.1500 +- 0.1572",
+      "runs": [
+        {
+          "seed": 42,
+          "params": 177646,
+          "sec": 36.9,
+          "bpb_1x": 1.7612,
+          "bpb_4x": 1.7261,
+          "q4_wa_4x": 1.7958,
+          "q4_delta": 0.0697,
+          "s_act": 4.12
+        },
+        {
+          "seed": 137,
+          "params": 177646,
+          "sec": 35.5,
+          "bpb_1x": 1.782,
+          "bpb_4x": 1.7457,
+          "q4_wa_4x": 1.8123,
+          "q4_delta": 0.0665,
+          "s_act": 4.01
+        },
+        {
+          "seed": 2026,
+          "params": 177646,
+          "sec": 35.6,
+          "bpb_1x": 1.7644,
+          "bpb_4x": 1.7238,
+          "q4_wa_4x": 1.7975,
+          "q4_delta": 0.0737,
+          "s_act": 4.32
+        }
+      ]
+    },
+    "GeoSphere-k1(S^8,0-Norm)": {
+      "params": 176368,
+      "bpb_1x": "1.7810 +- 0.0076",
+      "bpb_4x": "1.7432 +- 0.0078",
+      "q4_wa_4x": "1.8038 +- 0.0069",
+      "q4_delta": "0.0606 +- 0.0032",
+      "s_act": "2.8167 +- 0.0208",
+      "runs": [
+        {
+          "seed": 42,
+          "params": 176368,
+          "sec": 41.2,
+          "bpb_1x": 1.7883,
+          "bpb_4x": 1.7503,
+          "q4_wa_4x": 1.8075,
+          "q4_delta": 0.0572,
+          "s_act": 2.81
+        },
+        {
+          "seed": 137,
+          "params": 176368,
+          "sec": 41.1,
+          "bpb_1x": 1.7816,
+          "bpb_4x": 1.7446,
+          "q4_wa_4x": 1.8081,
+          "q4_delta": 0.0635,
+          "s_act": 2.8
+        },
+        {
+          "seed": 2026,
+          "params": 176368,
+          "sec": 43.0,
+          "bpb_1x": 1.7731,
+          "bpb_4x": 1.7348,
+          "q4_wa_4x": 1.7958,
+          "q4_delta": 0.061,
+          "s_act": 2.84
+        }
+      ]
+    },
+    "GeoSphere-k2(S^13,0-Norm)": {
+      "params": 176910,
+      "bpb_1x": "1.7769 +- 0.0089",
+      "bpb_4x": "1.7388 +- 0.0107",
+      "q4_wa_4x": "1.8049 +- 0.0087",
+      "q4_delta": "0.0661 +- 0.0063",
+      "s_act": "3.3167 +- 0.0231",
+      "runs": [
+        {
+          "seed": 42,
+          "params": 176910,
+          "sec": 41.7,
+          "bpb_1x": 1.7708,
+          "bpb_4x": 1.7298,
+          "q4_wa_4x": 1.7949,
+          "q4_delta": 0.0651,
+          "s_act": 3.33
+        },
+        {
+          "seed": 137,
+          "params": 176910,
+          "sec": 40.2,
+          "bpb_1x": 1.7729,
+          "bpb_4x": 1.7361,
+          "q4_wa_4x": 1.8089,
+          "q4_delta": 0.0728,
+          "s_act": 3.29
+        },
+        {
+          "seed": 2026,
+          "params": 176910,
+          "sec": 40.0,
+          "bpb_1x": 1.7871,
+          "bpb_4x": 1.7506,
+          "q4_wa_4x": 1.8109,
+          "q4_delta": 0.0603,
+          "s_act": 3.33
+        }
+      ]
+    }
+  },
+  "part2_unconfounded_algo": {
+    "parity_z2": {
+      "TrueDense-k1(+lag1)": {
+        "params": 52687,
+        "sec": 20.6,
+        "acc_1x_16": 100.0,
+        "ood_2x_tail": 100.0,
+        "ood_4x_tail": 99.93,
+        "ood_8x_tail": 92.31,
+        "q4ls_4x_tail": 99.97
+      },
+      "Kronecker-k2(+lag1)": {
+        "params": 51431,
+        "sec": 20.9,
+        "acc_1x_16": 100.0,
+        "ood_2x_tail": 100.0,
+        "ood_4x_tail": 100.0,
+        "ood_8x_tail": 100.0,
+        "q4ls_4x_tail": 100.0
+      },
+      "GeoSphere-k1(S^5)": {
+        "params": 52479,
+        "sec": 24.4,
+        "acc_1x_16": 100.0,
+        "ood_2x_tail": 99.98,
+        "ood_4x_tail": 87.33,
+        "ood_8x_tail": 56.5,
+        "q4ls_4x_tail": 89.51
+      },
+      "GeoSphere-k2(S^11)": {
+        "params": 50983,
+        "sec": 25.9,
+        "acc_1x_16": 100.0,
+        "ood_2x_tail": 100.0,
+        "ood_4x_tail": 100.0,
+        "ood_8x_tail": 99.76,
+        "q4ls_4x_tail": 100.0
+      }
+    },
+    "dihedral_d4": {
+      "TrueDense-k1(+lag1)": {
+        "params": 53172,
+        "sec": 33.9,
+        "acc_1x_16": 100.0,
+        "ood_2x_tail": 99.83,
+        "ood_4x_tail": 91.15,
+        "ood_8x_tail": 57.16,
+        "q4ls_4x_tail": 84.12
+      },
+      "Kronecker-k2(+lag1)": {
+        "params": 52396,
+        "sec": 32.8,
+        "acc_1x_16": 100.0,
+        "ood_2x_tail": 99.99,
+        "ood_4x_tail": 97.04,
+        "ood_8x_tail": 65.68,
+        "q4ls_4x_tail": 97.22
+      },
+      "GeoSphere-k1(S^5)": {
+        "params": 52964,
+        "sec": 36.9,
+        "acc_1x_16": 100.0,
+        "ood_2x_tail": 100.0,
+        "ood_4x_tail": 92.42,
+        "ood_8x_tail": 53.56,
+        "q4ls_4x_tail": 86.19
+      },
+      "GeoSphere-k2(S^11)": {
+        "params": 51948,
+        "sec": 37.4,
+        "acc_1x_16": 100.0,
+        "ood_2x_tail": 100.0,
+        "ood_4x_tail": 98.49,
+        "ood_8x_tail": 66.13,
+        "q4ls_4x_tail": 98.95
+      }
+    },
+    "overwrite_mqar": {
+      "TrueDense-k1(+lag1)": {
+        "params": 75857,
+        "sec": 135.0,
+        "acc_1x": 79.46,
+        "ow_1x": 78.29,
+        "acc_2x": 52.33,
+        "ow_2x": 56.99,
+        "acc_3x": 36.16,
+        "ow_3x": 44.55,
+        "acc_4x": 27.8,
+        "ow_4x": 36.06,
+        "q4ls_2x": 50.21
+      },
+      "Kronecker-k2(+lag1)": {
+        "params": 74537,
+        "sec": 131.2,
+        "acc_1x": 99.26,
+        "ow_1x": 99.25,
+        "acc_2x": 88.93,
+        "ow_2x": 91.34,
+        "acc_3x": 65.46,
+        "ow_3x": 75.35,
+        "acc_4x": 48.14,
+        "ow_4x": 60.6,
+        "q4ls_2x": 86.15
+      },
+      "GeoSphere-k1(S^6)": {
+        "params": 75609,
+        "sec": 143.8,
+        "acc_1x": 47.35,
+        "ow_1x": 46.99,
+        "acc_2x": 28.33,
+        "ow_2x": 31.61,
+        "acc_3x": 21.06,
+        "ow_3x": 24.32,
+        "acc_4x": 16.67,
+        "ow_4x": 20.09,
+        "q4ls_2x": 26.91
+      },
+      "GeoSphere-k2(S^11)": {
+        "params": 74089,
+        "sec": 140.3,
+        "acc_1x": 97.49,
+        "ow_1x": 97.66,
+        "acc_2x": 82.54,
+        "ow_2x": 84.43,
+        "acc_3x": 62.47,
+        "ow_3x": 70.17,
+        "acc_4x": 47.33,
+        "ow_4x": 58.75,
+        "q4ls_2x": 78.63
+      }
+    }
+  },
+  "part3_scale_1m_unconfounded": {
+    "corpus": {
+      "n_files_train": 805,
+      "n_files_val": 110,
+      "train_bytes": 2399637,
+      "val_bytes": 419190
+    },
+    "new_models": {
+      "TrueDense-k1-1.15M": {
+        "params": 1153936,
+        "sec": 78.2,
+        "bpb_1x_256": 2.1964,
+        "bpb_4x_1024": 2.1572,
+        "bpb_8x_2048": 2.2003,
+        "drift_1x_8x": 0.0039,
+        "q4_4x": 2.2453,
+        "q4_delta": 0.0882,
+        "q3_4x": 2.3322,
+        "q3_delta": 0.175,
+        "sqnr_db": 24.85,
+        "s_act": 4.42,
+        "prefill_2048_ms": 76.88,
+        "prefill_2048_vram_mb": 60.7,
+        "prefill_8192_ms": 245.73,
+        "prefill_8192_vram_mb": 149.3
+      },
+      "Kronecker-k2-1.15M": {
+        "params": 1151176,
+        "sec": 66.8,
+        "bpb_1x_256": 2.1784,
+        "bpb_4x_1024": 2.1413,
+        "bpb_8x_2048": 2.1819,
+        "drift_1x_8x": 0.0036,
+        "q4_4x": 2.2398,
+        "q4_delta": 0.0985,
+        "q3_4x": 2.3527,
+        "q3_delta": 0.2114,
+        "sqnr_db": 24.08,
+        "s_act": 5.57,
+        "prefill_2048_ms": 79.67,
+        "prefill_2048_vram_mb": 85.5,
+        "prefill_8192_ms": 246.3,
+        "prefill_8192_vram_mb": 230.6
+      },
+      "GeoSphere-k1-1.15M(S^20)": {
+        "params": 1152488,
+        "sec": 85.7,
+        "bpb_1x_256": 2.1924,
+        "bpb_4x_1024": 2.1504,
+        "bpb_8x_2048": 2.1887,
+        "drift_1x_8x": -0.0037,
+        "q4_4x": 2.2428,
+        "q4_delta": 0.0924,
+        "q3_4x": 2.3286,
+        "q3_delta": 0.1782,
+        "sqnr_db": 24.4,
+        "s_act": 3.67,
+        "prefill_2048_ms": 78.6,
+        "prefill_2048_vram_mb": 65.1,
+        "prefill_8192_ms": 264.87,
+        "prefill_8192_vram_mb": 152.1
+      },
+      "GeoSphere-k2-1.15M(S^17)": {
+        "params": 1148712,
+        "sec": 75.3,
+        "bpb_1x_256": 2.1816,
+        "bpb_4x_1024": 2.1402,
+        "bpb_8x_2048": 2.1783,
+        "drift_1x_8x": -0.0034,
+        "q4_4x": 2.227,
+        "q4_delta": 0.0868,
+        "q3_4x": 2.3375,
+        "q3_delta": 0.1973,
+        "sqnr_db": 24.2,
+        "s_act": 3.85,
+        "prefill_2048_ms": 77.21,
+        "prefill_2048_vram_mb": 96.7,
+        "prefill_8192_ms": 245.21,
+        "prefill_8192_vram_mb": 262.1
+      }
+    },
+    "clean_wy_prefill_v5_models": {
+      "StandardGPT-1.16M": {
+        "prefill_2048_ms": 11.13,
+        "prefill_2048_vram_mb": 60.1,
+        "prefill_8192_ms": 84.01,
+        "prefill_8192_vram_mb": 105.7
+      },
+      "EuclidDeltaV2-1.16M": {
+        "prefill_2048_ms": 73.09,
+        "prefill_2048_vram_mb": 74.6,
+        "prefill_8192_ms": 244.9,
+        "prefill_8192_vram_mb": 168.3
+      },
+      "KroneckerEuclid-1.15M": {
+        "prefill_2048_ms": 71.66,
+        "prefill_2048_vram_mb": 122.5,
+        "prefill_8192_ms": 239.28,
+        "prefill_8192_vram_mb": 355.9
+      },
+      "GeoSpin-Axis-1.15M": {
+        "prefill_2048_ms": 81.1,
+        "prefill_2048_vram_mb": 116.5,
+        "prefill_8192_ms": 250.88,
+        "prefill_8192_vram_mb": 320.7
+      }
+    }
+  }
+}
