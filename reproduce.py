@@ -24,6 +24,12 @@ COMMANDS = [
     ("Phase 4 Track 4B (8.3M native Q2_LS Muon STE QAT)", "python benchmarks/bench_v10_track4b_q2qat.py"),
     ("Phase 4 Track 4C.1 (Hybrid TrueDense-k1 + Riemannian-TTT MQAR & 8.2M LM)", "python benchmarks/bench_v10_track4c_hybrid.py"),
     ("Phase 4 Track 4D (3-seed 8.3M Muon TrueDense-k1 vs GeoSphere-k2)", "python benchmarks/bench_v10_track4d_3seed.py"),
+    ("Phase 5 Pillar 5.1 (Cartan-DeltaNet A5, Overwrite MQAR, 8.2M Muon LM)", "python benchmarks/bench_v11_pillar51_cartan.py"),
+    ("Phase 5 Pillar 5.2 (Fused SRAM-Tiled Triton WY kernel vs PyTorch WY & FlashAttention)", "python benchmarks/bench_v11_pillar52_triton.py"),
+    ("Phase 5 Pillar 5.3A (Anchor-Once Equilibrium-LM O(1)-VRAM test-time scaling)", "python benchmarks/bench_v11_pillar53_eq_lm.py"),
+    ("Phase 6 Tracks 6.1 & 6.2 (Muon-State DeltaNet & Asymmetric Poly2/SwiGLU-Lift Triton WY)", "python benchmarks/bench_v12_track61_62_fastmem.py"),
+    ("Phase 6 Track 6.3A (Hadamard-Muon WHT-32 & Plain Native 1.58-Bit Ternary STE QAT)", "python benchmarks/bench_v12_track63a_hadamard_q158.py"),
+    ("Phase 6 Track 6.3B (Near-Identity Paired Reflections on 60-state A5, 3 seeds)", "python benchmarks/bench_v12_track63b_a5_nearid.py"),
 ]
 
 

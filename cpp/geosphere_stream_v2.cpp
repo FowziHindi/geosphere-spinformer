@@ -1100,8 +1100,8 @@ static int sample_top_p(const float* logits, int V, float temp, float top_p, std
 int main(int argc, char** argv) {
     if (argc < 2) {
         std::cerr << "Usage: geosphere_stream_v2 <model.bin> [ref.bin] [--threads N] [--fp32-act] [--bench N]\n"
-                  << "       [--eval-bpb file n] [--online-lr lr] [--load-brain path] [--save-brain path]\n"
-                  << "       [--ingest-text text] [--gen prompt n temp top_p]\n";
+                  << "       [--eval-bpb file n] [--online-lr lr] [--noise-gate-bpb thresh] [--load-brain path]\n"
+                  << "       [--save-brain path] [--ingest-text text] [--gen prompt n temp top_p]\n";
         return 1;
     }
     std::string model_path = argv[1];

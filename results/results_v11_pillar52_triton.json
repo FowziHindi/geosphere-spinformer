@@ -1,0 +1,234 @@
+{
+  "microkernel_bf16": [
+    {
+      "B": 8,
+      "H": 8,
+      "T": 256,
+      "Dh": 46,
+      "chunk_size": 64,
+      "ref_fwd_ms": 2.294,
+      "tri_fwd_ms": 1.613,
+      "fwd_speedup": 1.42,
+      "ref_fwd_mb": 82.24,
+      "tri_fwd_mb": 17.94,
+      "ref_fb_ms": 10.548,
+      "tri_fb_ms": 2.127,
+      "fb_speedup": 4.96,
+      "ref_fb_mb": 118.55,
+      "tri_fb_mb": 58.79
+    },
+    {
+      "B": 2,
+      "H": 8,
+      "T": 1024,
+      "Dh": 46,
+      "chunk_size": 64,
+      "ref_fwd_ms": 7.05,
+      "tri_fwd_ms": 1.708,
+      "fwd_speedup": 4.13,
+      "ref_fwd_mb": 90.16,
+      "tri_fwd_mb": 26.44,
+      "ref_fb_ms": 25.897,
+      "tri_fb_ms": 2.234,
+      "fb_speedup": 11.59,
+      "ref_fb_mb": 117.54,
+      "tri_fb_mb": 57.75
+    },
+    {
+      "B": 2,
+      "H": 8,
+      "T": 2048,
+      "Dh": 46,
+      "chunk_size": 64,
+      "ref_fwd_ms": 10.112,
+      "tri_fwd_ms": 3.054,
+      "fwd_speedup": 3.31,
+      "ref_fwd_mb": 161.73,
+      "tri_fwd_mb": 34.88,
+      "ref_fb_ms": 45.648,
+      "tri_fb_ms": 3.948,
+      "fb_speedup": 11.56,
+      "ref_fb_mb": 217.55,
+      "tri_fb_mb": 97.88
+    },
+    {
+      "B": 1,
+      "H": 8,
+      "T": 8192,
+      "Dh": 46,
+      "chunk_size": 64,
+      "ref_fwd_ms": 34.956,
+      "tri_fwd_ms": 5.935,
+      "fwd_speedup": 5.89,
+      "ref_fwd_mb": 307.67,
+      "tri_fwd_mb": 52.51,
+      "ref_fb_ms": 157.152,
+      "tri_fb_ms": 7.944,
+      "fb_speedup": 19.78,
+      "ref_fb_mb": 420.17,
+      "tri_fb_mb": 179.83
+    },
+    {
+      "B": 2,
+      "H": 8,
+      "T": 2048,
+      "Dh": 64,
+      "chunk_size": 64,
+      "ref_fwd_ms": 9.234,
+      "tri_fwd_ms": 2.369,
+      "fwd_speedup": 3.9,
+      "ref_fwd_mb": 201.84,
+      "tri_fwd_mb": 41.32,
+      "ref_fb_ms": 42.951,
+      "tri_fb_ms": 3.484,
+      "fb_speedup": 12.33,
+      "ref_fb_mb": 262.46,
+      "tri_fb_mb": 125.94
+    },
+    {
+      "B": 1,
+      "H": 8,
+      "T": 8192,
+      "Dh": 64,
+      "chunk_size": 64,
+      "ref_fwd_ms": 42.208,
+      "tri_fwd_ms": 4.772,
+      "fwd_speedup": 8.84,
+      "ref_fwd_mb": 385.65,
+      "tri_fwd_mb": 65.01,
+      "ref_fb_ms": 188.065,
+      "tri_fb_ms": 6.928,
+      "fb_speedup": 27.15,
+      "ref_fb_mb": 506.9,
+      "tri_fb_mb": 234.26
+    }
+  ],
+  "prefill_1m": {
+    "StandardGPT-1.16M(FlashAttn)": {
+      "flash_attn": {
+        "p2k_ms": 9.19,
+        "p2k_mb": 39.2,
+        "p8k_ms": 79.56,
+        "p8k_mb": 85.7
+      },
+      "flash_attn_bf16": {
+        "p2k_ms": 12.0,
+        "p2k_mb": 36.5,
+        "p8k_ms": 20.11,
+        "p8k_mb": 64.7
+      }
+    },
+    "TrueDense-k1-1.15M": {
+      "pytorch_wy": {
+        "p2k_ms": 46.73,
+        "p2k_mb": 63.5,
+        "p8k_ms": 146.98,
+        "p8k_mb": 183.5
+      },
+      "pytorch_wy_bf16": {
+        "p2k_ms": 69.53,
+        "p2k_mb": 65.5,
+        "p8k_ms": 219.67,
+        "p8k_mb": 183.0
+      },
+      "triton_wy": {
+        "p2k_ms": 13.27,
+        "p2k_mb": 47.8,
+        "p8k_ms": 33.91,
+        "p8k_mb": 117.6
+      },
+      "triton_wy_bf16": {
+        "p2k_ms": 25.85,
+        "p2k_mb": 44.6,
+        "p8k_ms": 20.34,
+        "p8k_mb": 100.4
+      }
+    },
+    "GeoSphere-k2-1.15M": {
+      "pytorch_wy": {
+        "p2k_ms": 55.28,
+        "p2k_mb": 80.8,
+        "p8k_ms": 141.32,
+        "p8k_mb": 245.8
+      },
+      "pytorch_wy_bf16": {
+        "p2k_ms": 73.58,
+        "p2k_mb": 78.0,
+        "p8k_ms": 250.8,
+        "p8k_mb": 230.0
+      },
+      "triton_wy": {
+        "p2k_ms": 60.57,
+        "p2k_mb": 79.9,
+        "p8k_ms": 234.8,
+        "p8k_mb": 245.8
+      },
+      "triton_wy_bf16": {
+        "p2k_ms": 17.55,
+        "p2k_mb": 70.0,
+        "p8k_ms": 45.46,
+        "p8k_mb": 194.8
+      }
+    }
+  },
+  "train_28m": {
+    "TrueDense-k1-28.7M_pytorch_wy": {
+      "params": 28723392,
+      "steps": 100,
+      "sec": 35.71,
+      "ms_per_step": 357.1,
+      "extrap_1000_steps_sec": 357.1,
+      "peak_vram_gb": 1.81,
+      "last_loss": 1.2665
+    },
+    "TrueDense-k1-28.7M_triton_wy": {
+      "params": 28723392,
+      "steps": 200,
+      "sec": 45.49,
+      "ms_per_step": 227.4,
+      "extrap_1000_steps_sec": 227.4,
+      "peak_vram_gb": 1.25,
+      "last_loss": 1.2685
+    },
+    "StandardGPT-SwiGLU-28.8M": {
+      "params": 28805200,
+      "steps": 200,
+      "sec": 33.04,
+      "ms_per_step": 165.2,
+      "extrap_1000_steps_sec": 165.2,
+      "peak_vram_gb": 1.04,
+      "last_loss": 1.2383
+    },
+    "speedup_vs_pytorch_wy": 1.57
+  },
+  "td_8m_triton_parity": {
+    "params": 8203294,
+    "seed": 42,
+    "sec": 226.8,
+    "peak_vram_gb": 0.54,
+    "bpb_1x_256": 1.0731,
+    "bpb_4x_1024": 1.0446,
+    "bpb_8x_2048": 1.0267,
+    "drift_1x_8x": -0.0464,
+    "q4_4x": 1.0818,
+    "q4_delta": 0.0372,
+    "q3_4x": 1.1297,
+    "q3_delta": 0.0852,
+    "q2_4x": 1.3194,
+    "q2_delta": 0.2748,
+    "q158_4x": 1.7676,
+    "q158_delta": 0.723,
+    "sqnr_db": 27.69,
+    "s_act": 5.67,
+    "s_w": 4.7
+  },
+  "kill_gates": {
+    "prefill_8k_speedup_vs_pywy": 4.33,
+    "prefill_8k_ge_3x_pywy": true,
+    "beat_flashattn_8k_ms": true,
+    "beat_flashattn_8k_vram": false,
+    "train_28m_speedup_ge_2x": false,
+    "train_28m_extrap_le_190s": false,
+    "td_8m_4x_matches_phase4": true
+  }
+}

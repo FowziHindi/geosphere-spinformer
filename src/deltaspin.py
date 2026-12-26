@@ -20,6 +20,15 @@ import torch.nn.functional as F
 
 from models import cayley_rotate_s2
 
+USE_TRITON_WY = True
+
+try:
+    from triton_wy import TRITON_AVAILABLE as _TRITON_WY_AVAILABLE
+    from triton_wy import triton_wy_delta_rule as _triton_wy_delta_rule
+except Exception:
+    _TRITON_WY_AVAILABLE = False
+    _triton_wy_delta_rule = None
+
 
 def chunked_delta_spin_field(
     q: torch.Tensor,
@@ -28,14 +37,18 @@ def chunked_delta_spin_field(
     beta: torch.Tensor,
     eta: torch.Tensor,
     chunk_size: int = 32,
+    chi0: torch.Tensor | None = None,
+    use_triton: bool | None = None,
 ) -> torch.Tensor:
     """Exact batched WY-form chunked parallel Delta-Rule associative memory in O(T) time.
 
     Args:
         q, k: (B, H, T, Dk) unit-normalized spin query/key vectors (||k||_2 == 1).
         v:    (B, H, T, Dv) spin value vectors.
-        beta: (B, H, T) decay rates in (0, 1).
-        eta:  (B, H, T) write rates in (0, 2) (Householder reflections for eta > 1).
+        beta: (B, H, T) decay rates in (0, 1].
+        eta:  (B, H, T) write rates in (0, 2] (Householder reflections for eta > 1).
+        chi0: Optional initial state (B, H, Dv, Dk) or (H, Dv, Dk).
+        use_triton: Override global USE_TRITON_WY toggle.
     Returns:
         o:    (B, H, T, Dv) strictly causal associative readout chi_t @ q_t.
     """
@@ -43,6 +56,18 @@ def chunked_delta_spin_field(
     Dv = v.shape[-1]
     if T == 0:
         return v.new_empty(B, H, 0, Dv)
+    do_triton = USE_TRITON_WY if use_triton is None else use_triton
+    if (
+        do_triton
+        and _TRITON_WY_AVAILABLE
+        and _triton_wy_delta_rule is not None
+        and q.is_cuda
+        and Dk <= 128
+        and Dv <= 128
+        and chunk_size in (16, 32, 64)
+    ):
+        return _triton_wy_delta_rule(q, k, v, beta, eta, chi0=chi0, chunk_size=chunk_size)
+
     pad = (chunk_size - (T % chunk_size)) % chunk_size
     if pad > 0:
         q = F.pad(q, (0, 0, 0, pad))
@@ -60,10 +85,10 @@ def chunked_delta_spin_field(
     k_c = k.view(B, H, n_chunks, L, Dk)
     v_c = v.view(B, H, n_chunks, L, Dv)
 
-    # Hybrid bf16/fp32 WY: keep log-decay & solve_triangular in fp32 (CUDA lacks bf16 solve_triangular
-    # and bf16 beta clamping rounds 0.999 to 1.0), while GEMMs run in caller dtype (bf16 Tensor Cores).
+    # Hybrid bf16/fp32 WY: keep log-decay & solve_triangular in fp32 (CUDA lacks bf16 solve_triangular),
+    # while GEMMs run in caller dtype (bf16 Tensor Cores). Allow exact beta=1.0 (log(1.0)=0.0).
     with torch.amp.autocast(device_type=device.type, enabled=False):
-        b_c = beta.float().view(B, H, n_chunks, L).clamp(1e-4, 1.0 - 1e-5)
+        b_c = beta.float().view(B, H, n_chunks, L).clamp(1e-4, 1.0)
         e_c = eta.float().view(B, H, n_chunks, L)
         k_f = k_c.float()
         v_f = v_c.float()
@@ -91,13 +116,18 @@ def chunked_delta_spin_field(
     P = P_f.to(in_dtype)
     gamma_tril = gamma_tril_f.to(in_dtype)
     qk_g = torch.matmul(q_c, k_c.transpose(-1, -2)) * gamma_tril
-    if n_chunks == 1:
+    if chi0 is None and n_chunks == 1:
         return torch.matmul(qk_g, U0).reshape(B, H, T_pad, Dv)[:, :, :T]
 
     # Minimal sequential inter-chunk scan (2 small GEMMs per chunk)
     p_end = p_end_f.to(in_dtype)
     k_scaled = k_scaled_f.to(in_dtype)
-    chi = torch.zeros(B, H, Dv, Dk, device=device, dtype=in_dtype)
+    if chi0 is None:
+        chi = torch.zeros(B, H, Dv, Dk, device=device, dtype=in_dtype)
+    elif chi0.ndim == 3:
+        chi = chi0.to(in_dtype).unsqueeze(0).expand(B, H, Dv, Dk).contiguous()
+    else:
+        chi = chi0.to(in_dtype).contiguous()
     U_list, chi_list = [], []
     for c in range(n_chunks):
         chi_list.append(chi)

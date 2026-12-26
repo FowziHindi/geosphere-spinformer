@@ -27,23 +27,35 @@ for sub in ("src", "benchmarks", "tools"):
 
 import torch  # noqa: E402
 
+import asymmetric_delta  # noqa: E402
+import cartan_delta  # noqa: E402
 import deltaspin  # noqa: E402
+import equilibrium_lm  # noqa: E402
 import geodeq  # noqa: E402
 import geopatch  # noqa: E402
 import geospin  # noqa: E402
 import gpu_watchdog  # noqa: E402
+import hadamard_quant  # noqa: E402
 import hybrid_ttt  # noqa: E402
 import loxo_cayley  # noqa: E402
 import models  # noqa: E402
 import muon_opt  # noqa: E402
+import muon_state  # noqa: E402
 import riemannian_ttt  # noqa: E402
+import triton_wy  # noqa: E402
 from bench_v7_audit import CleanKroneckerDeltaNet  # noqa: E402
 from export_geosphere_v2 import export_geosphere_v2, export_truedense_v2  # noqa: E402
 
 
 def test_core_self_checks() -> None:
     models.self_check()
+    triton_wy.self_check()
     deltaspin.self_check()
+    cartan_delta.self_check()
+    equilibrium_lm.self_check()
+    muon_state.self_check()
+    asymmetric_delta.self_check()
+    hadamard_quant.self_check()
     geospin.self_check()
     muon_opt.self_check()
     riemannian_ttt.self_check()
@@ -57,6 +69,10 @@ def test_short_sequence_boundaries() -> None:
     torch.manual_seed(0)
     specs = [
         ("GeoSphereDelta", geospin.GeoSphereDelta(32, 32, 2, 4, d_sphere=8, n_layers=2, ff_expand=1.5)),
+        ("CartanDeltaNet", cartan_delta.CartanDeltaNet(32, d_model=32, n_heads=4, n_layers=2, r_reflections=2, ff_expand=1.5, chunk_size=16)),
+        ("EquilibriumLM", equilibrium_lm.EquilibriumLM(32, d_model=32, n_heads=4, n_front=1, ff_expand=1.5, chunk_size=16, k_max=4, eps_halt=0.0)),
+        ("MuonStateDeltaNet", muon_state.MuonStateDeltaNet(32, d_model=32, n_heads=4, n_layers=2, ff_expand=1.5, chunk_size=16, polar_mode="cubic")),
+        ("AsymmetricLiftDeltaNet", asymmetric_delta.AsymmetricLiftDeltaNet(32, d_model=32, n_heads=4, n_layers=2, lift_type="swiglu", lift_mult=2, ff_expand=1.5, chunk_size=16)),
         ("RiemannianTTTDelta", riemannian_ttt.RiemannianTTTDelta(32, 32, 2, 4, d_sphere=8, n_layers=1, ff_expand=1.5)),
         ("HybridTrueDenseTTT", hybrid_ttt.HybridTrueDenseTTT(32, d_model=32, n_heads=4, n_layers=3, ttt_layers=(1,), d_sphere=8, chunk_size=16)),
         ("GeoDEQModel", geodeq.GeoDEQModel(32, 32, 2, 4, d_sphere=8, ff_expand=1.5)),

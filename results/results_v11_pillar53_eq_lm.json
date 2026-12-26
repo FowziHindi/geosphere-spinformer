@@ -1,0 +1,103 @@
+{
+  "o1_vram_check": {
+    "K=2_mb": 779.18,
+    "K=4_mb": 783.3,
+    "K=8_mb": 783.3,
+    "K=16_mb": 783.3,
+    "K=32_mb": 783.3,
+    "delta_K32_vs_K2_mb": 4.12
+  },
+  "lm_8m": {
+    "TrueDense-8L-8.2M+Muon": {
+      "params": 8250560,
+      "sec": 308.0,
+      "peak_vram_gb": 0.6,
+      "bpb_1x_256": 1.0755,
+      "bpb_4x_1024": 1.044,
+      "bpb_8x_2048": 1.0319,
+      "drift_1x_8x": -0.0436,
+      "q4_4x": 1.0803,
+      "q4_delta": 0.0362,
+      "q3_4x": 1.1291,
+      "q3_delta": 0.0851,
+      "q2_4x": 1.3519,
+      "q2_delta": 0.3079,
+      "q158_4x": 1.7991,
+      "q158_delta": 0.755,
+      "sqnr_db": 27.18,
+      "s_act": 5.43,
+      "s_w": 4.56
+    },
+    "EquilibriumLM-8.2M+Muon": {
+      "params": 8242419,
+      "sec": 339.3,
+      "peak_vram_gb": 0.71,
+      "bpb_1x_256": 1.1025,
+      "bpb_4x_1024": 1.0822,
+      "bpb_8x_2048": 1.0748,
+      "drift_1x_8x": -0.0277,
+      "q4_4x": 1.113,
+      "q4_delta": 0.0307,
+      "q3_4x": 1.1595,
+      "q3_delta": 0.0773,
+      "q2_4x": 1.3933,
+      "q2_delta": 0.3111,
+      "q158_4x": 1.8825,
+      "q158_delta": 0.8003,
+      "sqnr_db": 28.31,
+      "s_act": 4.94,
+      "s_w": 4.99,
+      "k_sweep_fixed_4x": {
+        "K=1": 1.0959,
+        "K=2": 1.086,
+        "K=4": 1.0822,
+        "K=8": 1.0886,
+        "K=16": 1.0979
+      },
+      "k_sweep_halted_4x": {
+        "K=1": {
+          "bpb_4x": 1.0959,
+          "mean_steps": 1.0
+        },
+        "K=2": {
+          "bpb_4x": 1.086,
+          "mean_steps": 1.99
+        },
+        "K=4": {
+          "bpb_4x": 1.0823,
+          "mean_steps": 3.88
+        },
+        "K=8": {
+          "bpb_4x": 1.088,
+          "mean_steps": 6.69
+        },
+        "K=16": {
+          "bpb_4x": 1.0899,
+          "mean_steps": 7.21
+        }
+      }
+    }
+  },
+  "multihop_probe": {
+    "TrueDense-k1(3L)": {
+      "params": 82644,
+      "sec": 92.4,
+      "2hop_1x_6ch": 15.59,
+      "3hop_1x_6ch": 16.04
+    },
+    "EquilibriumLM(2f+Eq)": {
+      "params": 82694,
+      "sec": 154.7,
+      "2hop_1x_6ch": 16.42,
+      "3hop_1x_6ch": 16.25
+    }
+  },
+  "kill_gates": {
+    "o1_vram_flat_lt_2mb": false,
+    "test_time_drop_k1_to_k4": -0.0137,
+    "monotonic_drop_le_neg0015": false,
+    "drift_k4_to_k16": 0.0157,
+    "drift_k16_le_0005": false,
+    "eq_4x_le_1.025": false
+  }
+}
