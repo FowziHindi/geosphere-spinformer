@@ -33,6 +33,9 @@ COMMANDS = [
     ("Phase 7 Pillar 7A (Self-Referential Picard-DeltaNet Register VM, MQAR & 8.2M LM)", "python benchmarks/bench_v13_pillar7a_picard.py"),
     ("Phase 7 Pillar 7B (Resolvent-DeltaNet Zero-Write Multi-Hop & 8.2M LM)", "python benchmarks/bench_v13_pillar7b_resolvent.py"),
     ("Phase 7 Pillar 7C (Delta-Episodic WY-12.5%, 16K 50-Needle MinMax Index & 8.2M LM)", "python benchmarks/bench_v13_pillar7c_episodic.py"),
+    ("Engineering Track v14 (qmode=3 AVX2 0-mul ternary C++20 kernel, 8.2M & iso-RAM 16.4M)", "python benchmarks/bench_v14_eng_q158_cpp.py"),
+    ("Phase 8 Pillar 8A (Hindsight-Distilled Episodic Utility & fixed-seed ablation)", "python benchmarks/bench_v15_pillar8a_hindsight.py"),
+    ("Phase 8 Pillar 8B (Spherical-Cap Geodesic Branch-and-Bound Index, 16K/64K needles)", "python benchmarks/bench_v15_pillar8b_spherical.py"),
 ]
 
 

@@ -254,7 +254,7 @@ struct WeightMat {
                     if (c0 + 16 + j < cols) dst[c0 + 16 + j] = static_cast<float>(int(p[j] >> 4) - 8) * sc;
                 }
             }
-        } else {
+        } else if (qmode == 2) {
             for (int b = 0; b < nb_row; ++b) {
                 const float sc = f16_to_f32_fast(scales_f16[base_blk + b]);
                 const uint8_t* p = packed.data() + (base_blk + b) * 8;
@@ -267,9 +267,36 @@ struct WeightMat {
                     }
                 }
             }
+        } else {
+            // qmode == 3: 1.58-bit ternary {-1, 0, +1}, packed as u = q + 1 in {0, 1, 2}
+            for (int b = 0; b < nb_row; ++b) {
+                const float sc = f16_to_f32_fast(scales_f16[base_blk + b]);
+                const uint8_t* p = packed.data() + (base_blk + b) * 8;
+                const int c0 = b * 32;
+                for (int j = 0; j < 8; ++j) {
+                    uint8_t byte = p[j];
+                    for (int s = 0; s < 4; ++s) {
+                        int idx = c0 + s * 8 + j;
+                        if (idx < cols) dst[idx] = static_cast<float>(static_cast<int>((byte >> (2 * s)) & 0x03) - 1) * sc;
+                    }
+                }
+            }
         }
     }
 };
+
+static inline int32_t dot32_ternary_q8_avx2(const __m256i u8, const __m256i sx) {
+    // Multiply-free 1.58-bit dot product: vpsignb ({-1,0,+1} * int8) + sign-bit flip + vpsadbw
+    const __m256i one8 = _mm256_set1_epi8(1);
+    const __m256i sign128 = _mm256_set1_epi8(static_cast<char>(0x80));
+    const __m256i zero = _mm256_setzero_si256();
+    const __m256i w8 = _mm256_sub_epi8(u8, one8);
+    const __m256i prod8 = _mm256_sign_epi8(sx, w8);
+    const __m256i sad = _mm256_sad_epu8(_mm256_xor_si256(prod8, sign128), zero);
+    const __m128i s128 = _mm_add_epi64(_mm256_castsi256_si128(sad), _mm256_extracti128_si256(sad, 1));
+    const int64_t total = _mm_cvtsi128_si64(s128) + _mm_extract_epi64(s128, 1);
+    return static_cast<int32_t>(total - 4096);
+}
 
 static inline float dot_row_q8_avx2(const WeightMat& W, int r, const Q8Vec& qx) {
     const size_t base_blk = static_cast<size_t>(r) * W.nb_row;
@@ -291,6 +318,17 @@ static inline float dot_row_q8_avx2(const WeightMat& W, int r, const Q8Vec& qx) 
     const __m128i mask2 = _mm_set1_epi8(0x03);
     const uint8_t* p_row = W.packed.data() + base_blk * 8;
     const uint16_t* s_row = W.scales_f16.data() + base_blk;
+    if (W.qmode == 3) {
+        for (int b = 0; b < W.nb_row; ++b) {
+            const __m128i raw8 = _mm_loadl_epi64(reinterpret_cast<const __m128i*>(p_row + b * 8));
+            const __m256i u8 = _mm256_set_m128i(
+                _mm_unpacklo_epi64(_mm_and_si128(_mm_srli_epi16(raw8, 4), mask2), _mm_and_si128(_mm_srli_epi16(raw8, 6), mask2)),
+                _mm_unpacklo_epi64(_mm_and_si128(raw8, mask2), _mm_and_si128(_mm_srli_epi16(raw8, 2), mask2)));
+            const __m256i sx = _mm256_loadu_si256(reinterpret_cast<const __m256i*>(qx.q.data() + b * 32));
+            acc += (f16_to_f32_fast(s_row[b]) * qx.s[b]) * static_cast<float>(dot32_ternary_q8_avx2(u8, sx));
+        }
+        return acc;
+    }
     for (int b = 0; b < W.nb_row; ++b) {
         const __m128i raw8 = _mm_loadl_epi64(reinterpret_cast<const __m128i*>(p_row + b * 8));
         const __m256i u8 = _mm256_set_m128i(
@@ -333,6 +371,21 @@ static inline void dot_row_kron2_q8_avx2(
     const __m128i mask2 = _mm_set1_epi8(0x03);
     const uint8_t* p_row = W.packed.data() + base_blk * 8;
     const uint16_t* s_row = W.scales_f16.data() + base_blk;
+    if (W.qmode == 3) {
+        for (int b = 0; b < W.nb_row; ++b) {
+            const float wsc = f16_to_f32_fast(s_row[b]);
+            const __m128i raw8 = _mm_loadl_epi64(reinterpret_cast<const __m128i*>(p_row + b * 8));
+            const __m256i u8 = _mm256_set_m128i(
+                _mm_unpacklo_epi64(_mm_and_si128(_mm_srli_epi16(raw8, 4), mask2), _mm_and_si128(_mm_srli_epi16(raw8, 6), mask2)),
+                _mm_unpacklo_epi64(_mm_and_si128(raw8, mask2), _mm_and_si128(_mm_srli_epi16(raw8, 2), mask2)));
+            const __m256i sx0 = _mm256_loadu_si256(reinterpret_cast<const __m256i*>(q0.q.data() + b * 32));
+            const __m256i sx1 = _mm256_loadu_si256(reinterpret_cast<const __m256i*>(q1.q.data() + b * 32));
+            acc0 += (wsc * q0.s[b]) * static_cast<float>(dot32_ternary_q8_avx2(u8, sx0));
+            acc1 += (wsc * q1.s[b]) * static_cast<float>(dot32_ternary_q8_avx2(u8, sx1));
+        }
+        out0 = acc0; out1 = acc1;
+        return;
+    }
     for (int b = 0; b < W.nb_row; ++b) {
         const float wsc = f16_to_f32_fast(s_row[b]);
         const __m128i raw8 = _mm_loadl_epi64(reinterpret_cast<const __m128i*>(p_row + b * 8));
@@ -382,7 +435,11 @@ static inline float dot_row_fp32act_avx2(const WeightMat& W, int r, const float*
         float blk = 0.0f;
         for (int j = 0; j < 8; ++j) {
             uint8_t byte = p[j];
-            for (int s = 0; s < 4; ++s) blk += static_cast<float>(2 * ((byte >> (2 * s)) & 3) - 3) * xb[s * 8 + j];
+            if (W.qmode == 3) {
+                for (int s = 0; s < 4; ++s) blk += static_cast<float>(static_cast<int>((byte >> (2 * s)) & 3) - 1) * xb[s * 8 + j];
+            } else {
+                for (int s = 0; s < 4; ++s) blk += static_cast<float>(2 * ((byte >> (2 * s)) & 3) - 3) * xb[s * 8 + j];
+            }
         }
         acc += sc * blk;
     }
@@ -477,7 +534,7 @@ struct GeoSphereModel {
         }
         qmode = hdr[1]; V = hdr[2]; C = hdr[3]; K = hdr[4]; H = hdr[5];
         L = hdr[6]; d_sphere = hdr[7]; d_ff = hdr[8]; conv_k = hdr[9];
-        if (qmode < 0 || qmode > 2 || V <= 0 || C <= 0 || H <= 0 || L <= 0 || d_ff <= 0 || conv_k != 4) return false;
+        if (qmode < 0 || qmode > 3 || V <= 0 || C <= 0 || H <= 0 || L <= 0 || d_ff <= 0 || conv_k != 4) return false;
         if (arch == 0) {
             if (K != 2 || d_sphere < 2 || C % H != 0 || (C * K) % d_sphere != 0) return false;
             D = C * K; G = C / H; Dh = G * K; n_spheres = D / d_sphere;
@@ -487,9 +544,11 @@ struct GeoSphereModel {
             D = C; G = C / H; Dh = G; n_spheres = 1; d_sphere = 1;
             rms_scale = 1.0f;
         }
-        if (!tok_emb.read(f, V, D, qmode)) return false;
+        // Keep tiny 256-row vocab matrices in Q4_0-LS for Q1.58-LS (qmode=3) models (BitNet convention)
+        const int emb_q = (qmode == 3) ? 1 : qmode;
+        if (!tok_emb.read(f, V, D, emb_q)) return false;
         if (arch == 1 && !read_f32(f, norm_w, D)) return false;
-        if (!head.read(f, V, D, qmode)) return false;
+        if (!head.read(f, V, D, emb_q)) return false;
         if (!read_f32(f, head_bias, V)) return false;
         blocks.resize(L);
         for (int l = 0; l < L; ++l) {
@@ -1148,7 +1207,8 @@ int main(int argc, char** argv) {
 
     const char* mode_str = (model.qmode == 0) ? "EXACT FP32"
         : (model.qmode == 1 ? (use_q8_act ? "AVX2 Q4_0-LS x Q8_0 (maddubs)" : "AVX2 Q4_0-LS x FP32")
-                            : (use_q8_act ? "AVX2 Q2_LS x Q8_0 (maddubs)" : "AVX2 Q2_LS x FP32"));
+        : (model.qmode == 2 ? (use_q8_act ? "AVX2 Q2_LS x Q8_0 (maddubs)" : "AVX2 Q2_LS x FP32")
+                            : (use_q8_act ? "AVX2 Q1.58-LS x Q8_0 (0-mul sign+sad)" : "AVX2 Q1.58-LS x FP32")));
     const char* arch_str = (model.arch == 0) ? "GSP8" : "TDK1";
     std::printf(
         "Loaded %s | arch=%s mode=%s | L=%d C=%d k=%d H=%d d_s=%d d_ff=%d | threads=%d | live_weight_RAM=%.2f KiB | brain_state=%.2f KiB (seen=%llu B)\n",

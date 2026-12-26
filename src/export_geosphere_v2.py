@@ -56,6 +56,42 @@ def q2_ls_rowwise_quant_dequant(mat: torch.Tensor, block_size: int = 32, n_iters
     return bytes(out), dequant
 
 
+def q158_ls_rowwise_quant_dequant(mat: torch.Tensor, block_size: int = 32, n_iters: int = 4):
+    """Return (packed_bytes, dequant_fp32_tensor) for 1.58-bit ternary {-1,0,+1} Q1.58-LS."""
+    w = mat.detach().cpu().float().contiguous()
+    assert w.ndim == 2
+    rows, cols = w.shape
+    pad = (block_size - (cols % block_size)) % block_size
+    if pad > 0:
+        w = F.pad(w, (0, pad))
+    cols_pad = w.shape[1]
+    nb_row = cols_pad // block_size
+    blocks = w.view(rows * nb_row, block_size)
+
+    s = blocks.abs().mean(dim=-1, keepdim=True).clamp_min(1e-8)
+    for _ in range(n_iters):
+        q = (blocks / s).round().clamp(-1.0, 1.0)
+        denom = (q * q).sum(dim=-1, keepdim=True)
+        s_ls = (blocks * q).sum(dim=-1, keepdim=True) / denom.clamp_min(1e-8)
+        s = torch.where(denom > 0.5, s_ls.abs().clamp_min(1e-8), s)
+
+    s_f16 = s.squeeze(-1).half()
+    s_eff = s_f16.float().unsqueeze(-1).clamp_min(1e-8)
+    q_signed = (blocks / s_eff).round().clamp(-1.0, 1.0)
+    dequant = (q_signed * s_eff).view(rows, cols_pad)[:, :cols].contiguous()
+
+    # Map {-1, 0, +1} -> u in {0, 1, 2}, pack 4 x 2-bit codes per byte matching AVX2 unpack
+    u = (q_signed + 1.0).round().clamp(0, 2).to(torch.int32)
+    packed = (u[:, 0:8] | (u[:, 8:16] << 2) | (u[:, 16:24] << 4) | (u[:, 24:32] << 6)).to(torch.uint8)
+
+    out = bytearray()
+    out += struct.pack("<III", rows, cols, nb_row)
+    s_bits = s_f16.view(torch.uint16).tolist()
+    out += struct.pack(f"<{len(s_bits)}H", *s_bits)
+    out += bytes(packed.reshape(-1).tolist())
+    return bytes(out), dequant
+
+
 def export_geosphere_v2(
     ckpt_path: str,
     prefix: str,
@@ -92,23 +128,27 @@ def export_geosphere_v2(
             "<10i", 0x47535038, qmode, V, n_groups, k_factor, n_heads, n_layers, d_sphere, d_ff, conv_k
         )
 
-        def emit_mat(t: torch.Tensor):
+        def emit_mat(t: torch.Tensor, is_emb_or_head: bool = False):
             if qmode == 0:
                 write_f32(buf, t)
                 return None
-            elif qmode == 1:
+            elif qmode == 1 or (qmode == 3 and is_emb_or_head):
                 b, dq = q4_0_ls_rowwise_quant_dequant(t)
                 buf.extend(b)
                 return dq
-            else:
+            elif qmode == 2:
                 b, dq = q2_ls_rowwise_quant_dequant(t)
                 buf.extend(b)
                 return dq
+            else:
+                b, dq = q158_ls_rowwise_quant_dequant(t)
+                buf.extend(b)
+                return dq
 
-        dq = emit_mat(model.tok_emb.weight)
+        dq = emit_mat(model.tok_emb.weight, is_emb_or_head=True)
         if dq is not None:
             model.tok_emb.weight.data.copy_(dq)
-        dq = emit_mat(model.head.weight)
+        dq = emit_mat(model.head.weight, is_emb_or_head=True)
         if dq is not None:
             model.head.weight.data.copy_(dq)
         write_f32(buf, model.head.bias)
@@ -159,8 +199,12 @@ def export_geosphere_v2(
     Path(f"{prefix}_q2ls.bin").write_bytes(q2_b)
     save_ref(f"{prefix}_q2ref.bin", lg_q2)
 
+    q158_b, lg_q158 = dump_mode(3)
+    Path(f"{prefix}_q158ls.bin").write_bytes(q158_b)
+    save_ref(f"{prefix}_q158ref.bin", lg_q158)
+
     print(
-        f"Exported {prefix}: Q4={len(q4_b)/1048576:.2f} MiB | Q2={len(q2_b)/1048576:.2f} MiB"
+        f"Exported {prefix}: Q4={len(q4_b)/1048576:.2f} MiB | Q2={len(q2_b)/1048576:.2f} MiB | Q1.58={len(q158_b)/1048576:.2f} MiB"
         + (f" | FP32={len(fp32_b)/1048576:.2f} MiB" if fp32_b else "")
     )
 
@@ -174,21 +218,30 @@ def export_truedense_v2(
     ff_expand: float,
     prompt_bytes: bytes,
     skip_fp32: bool = False,
+    d_ff: int | None = None,
+    export_q158: bool = True,
 ):
-    """Export CleanKroneckerDeltaNet (k=1, RMSNorm, magic 'TDK1' = 0x314B4454) for geosphere_stream_v2."""
+    """Export CleanKroneckerDeltaNet / HadamardTrueDenseLM (k=1, RMSNorm, magic 'TDK1' = 0x314B4454)."""
     from bench_v7_audit import CleanKroneckerDeltaNet
 
     V = 256
     k_factor = 1
-    d_ff = int(round(n_groups * ff_expand))
+    d_ff_eff = int(round(n_groups * ff_expand)) if d_ff is None else int(d_ff)
     conv_k = 4
     sd = torch.load(ckpt_path, map_location="cpu", weights_only=True)
 
     def make_model():
-        m = CleanKroneckerDeltaNet(
-            vocab_size=V, n_groups=n_groups, k_factor=k_factor, n_heads=n_heads,
-            n_layers=n_layers, ff_expand=ff_expand, use_lag1=True, silu_conv=False, chunk_size=32,
-        )
+        if d_ff is not None and (n_groups % 32 == 0) and (d_ff_eff % 32 == 0):
+            from hadamard_quant import HadamardTrueDenseLM
+            m = HadamardTrueDenseLM(
+                vocab_size=V, d_model=n_groups, n_heads=n_heads, n_layers=n_layers,
+                d_ff=d_ff_eff, chunk_size=32, conv_k=conv_k, use_hadamard=False, enable_qat=False,
+            )
+        else:
+            m = CleanKroneckerDeltaNet(
+                vocab_size=V, n_groups=n_groups, k_factor=k_factor, n_heads=n_heads,
+                n_layers=n_layers, ff_expand=ff_expand, use_lag1=True, silu_conv=False, chunk_size=32,
+            )
         m.load_state_dict(sd)
         m.eval()
         return m
@@ -200,27 +253,31 @@ def export_truedense_v2(
         buf = bytearray()
         # Magic 'TDK1' = 0x314B4454, d_sphere=1 placeholder
         buf += struct.pack(
-            "<10i", 0x314B4454, qmode, V, n_groups, 1, n_heads, n_layers, 1, d_ff, conv_k
+            "<10i", 0x314B4454, qmode, V, n_groups, 1, n_heads, n_layers, 1, d_ff_eff, conv_k
         )
 
-        def emit_mat(t: torch.Tensor):
+        def emit_mat(t: torch.Tensor, is_emb_or_head: bool = False):
             if qmode == 0:
                 write_f32(buf, t)
                 return None
-            elif qmode == 1:
+            elif qmode == 1 or (qmode == 3 and is_emb_or_head):
                 b, dq = q4_0_ls_rowwise_quant_dequant(t)
                 buf.extend(b)
                 return dq
-            else:
+            elif qmode == 2:
                 b, dq = q2_ls_rowwise_quant_dequant(t)
                 buf.extend(b)
                 return dq
+            else:
+                b, dq = q158_ls_rowwise_quant_dequant(t)
+                buf.extend(b)
+                return dq
 
-        dq = emit_mat(model.tok_emb.weight)
+        dq = emit_mat(model.tok_emb.weight, is_emb_or_head=True)
         if dq is not None:
             model.tok_emb.weight.data.copy_(dq)
         write_f32(buf, model.norm.w)
-        dq = emit_mat(model.head.weight)
+        dq = emit_mat(model.head.weight, is_emb_or_head=True)
         if dq is not None:
             model.head.weight.data.copy_(dq)
         write_f32(buf, model.head.bias)
@@ -271,8 +328,15 @@ def export_truedense_v2(
     Path(f"{prefix}_q2ls.bin").write_bytes(q2_b)
     save_ref(f"{prefix}_q2ref.bin", lg_q2)
 
+    q158_msg = ""
+    if export_q158:
+        q158_b, lg_q158 = dump_mode(3)
+        Path(f"{prefix}_q158ls.bin").write_bytes(q158_b)
+        save_ref(f"{prefix}_q158ref.bin", lg_q158)
+        q158_msg = f" | Q1.58={len(q158_b)/1048576:.2f} MiB"
+
     print(
-        f"Exported TDK1 {prefix}: Q4={len(q4_b)/1048576:.2f} MiB | Q2={len(q2_b)/1048576:.2f} MiB"
+        f"Exported TDK1 {prefix}: Q4={len(q4_b)/1048576:.2f} MiB | Q2={len(q2_b)/1048576:.2f} MiB{q158_msg}"
         + (f" | FP32={len(fp32_b)/1048576:.2f} MiB" if fp32_b else "")
     )
 

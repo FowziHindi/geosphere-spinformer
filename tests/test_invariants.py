@@ -37,6 +37,7 @@ import geopatch  # noqa: E402
 import geospin  # noqa: E402
 import gpu_watchdog  # noqa: E402
 import hadamard_quant  # noqa: E402
+import hindsight_episodic  # noqa: E402
 import hybrid_ttt  # noqa: E402
 import loxo_cayley  # noqa: E402
 import models  # noqa: E402
@@ -45,6 +46,7 @@ import muon_state  # noqa: E402
 import picard_delta  # noqa: E402
 import resolvent_delta  # noqa: E402
 import riemannian_ttt  # noqa: E402
+import spherical_index  # noqa: E402
 import triton_wy  # noqa: E402
 from bench_v7_audit import CleanKroneckerDeltaNet  # noqa: E402
 from export_geosphere_v2 import export_geosphere_v2, export_truedense_v2  # noqa: E402
@@ -62,6 +64,8 @@ def test_core_self_checks() -> None:
     picard_delta.self_check()
     resolvent_delta.self_check()
     episodic_delta.self_check()
+    hindsight_episodic.self_check()
+    spherical_index.self_check()
     geospin.self_check()
     muon_opt.self_check()
     riemannian_ttt.self_check()
@@ -82,6 +86,7 @@ def test_short_sequence_boundaries() -> None:
         ("PicardDeltaNet", picard_delta.PicardDeltaNet(32, d_model=32, n_heads=4, n_layers=2, d_ff=48, d_fb=32, chunk_size=16, n_picard=2)),
         ("ResolventDeltaNet", resolvent_delta.ResolventDeltaNet(32, d_model=32, n_heads=4, n_layers=2, d_ff=48, chunk_size=16, n_hops=4)),
         ("EpisodicDeltaNet", episodic_delta.EpisodicDeltaNet(32, d_model=32, n_heads=4, n_layers=2, d_ff=48, chunk_size=16, ep_layers=(0, 1), ep_chunk=8, ep_k_slots=2)),
+        ("HindsightEpisodicDeltaNet", hindsight_episodic.HindsightEpisodicDeltaNet(32, d_model=32, n_heads=4, n_layers=2, d_ff=48, chunk_size=16, ep_layers=(0, 1), ep_chunk=8, ep_k_slots=2)),
         ("RiemannianTTTDelta", riemannian_ttt.RiemannianTTTDelta(32, 32, 2, 4, d_sphere=8, n_layers=1, ff_expand=1.5)),
         ("HybridTrueDenseTTT", hybrid_ttt.HybridTrueDenseTTT(32, d_model=32, n_heads=4, n_layers=3, ttt_layers=(1,), d_sphere=8, chunk_size=16)),
         ("GeoDEQModel", geodeq.GeoDEQModel(32, 32, 2, 4, d_sphere=8, ff_expand=1.5)),
@@ -169,6 +174,7 @@ def test_cpp_engine_parity_and_brn3_continuity() -> None:
                 ("tiny_fp32.bin", "tiny_ref.bin"),
                 ("tiny_q4ls.bin", "tiny_q4ref.bin"),
                 ("tiny_q2ls.bin", "tiny_q2ref.bin"),
+                ("tiny_q158ls.bin", "tiny_q158ref.bin"),
             ):
                 p = subprocess.run(
                     [str(exe), bin_name, ref_name, "--fp32-act", "--threads", "2", "--bench", "0"],
@@ -222,6 +228,7 @@ def test_cpp_engine_parity_and_brn3_continuity() -> None:
                 ("td_tiny_fp32.bin", "td_tiny_ref.bin"),
                 ("td_tiny_q4ls.bin", "td_tiny_q4ref.bin"),
                 ("td_tiny_q2ls.bin", "td_tiny_q2ref.bin"),
+                ("td_tiny_q158ls.bin", "td_tiny_q158ref.bin"),
             ):
                 p = subprocess.run(
                     [str(exe), bin_name, ref_name, "--fp32-act", "--threads", "2", "--bench", "0"],

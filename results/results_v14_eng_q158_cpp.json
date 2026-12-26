@@ -1,0 +1,128 @@
+{
+  "track": "Engineering Track (qmode=3 AVX2 0-mul ternary _mm256_sign_epi8 + _mm256_sad_epu8)",
+  "models": {
+    "TD384-Q158": {
+      "params": 8211424,
+      "config": {
+        "d_model": 384,
+        "n_heads": 8,
+        "n_layers": 6,
+        "d_ff": 512,
+        "lr_muon": 0.003
+      },
+      "train_sec": 308.6,
+      "peak_vram_gb": 0.54,
+      "pytorch_master": {
+        "bpb_1x_256": 1.1827,
+        "bpb_4x_1024": 1.1559,
+        "bpb_8x_2048": 1.1455,
+        "drift_1x_8x": -0.0372,
+        "q4_4x": 1.1918,
+        "q4_delta": 0.0359,
+        "q3_4x": 1.2046,
+        "q3_delta": 0.0487,
+        "q2_4x": 1.3355,
+        "q2_delta": 0.1796,
+        "q158_4x": 1.3058,
+        "q158_delta": 0.1499,
+        "sqnr_db": 27.19,
+        "s_act": 6.25,
+        "s_w": 4.93
+      },
+      "pytorch_w158": {
+        "bpb_1x_256": 1.109,
+        "bpb_4x_1024": 1.0762,
+        "bpb_8x_2048": 1.0676
+      },
+      "cpp_q4ls_6t": {
+        "file_mib": 4.58,
+        "live_weight_kib": 4685.88,
+        "state_kib": 459.0,
+        "parity_max_err": 1.24e-05,
+        "parity_top1": "top1=65/65",
+        "bench_bps": 3774.6,
+        "bench_ms_per_b": null,
+        "eval_16k_bpb": 1.0725,
+        "eval_16k_bps": 3786.1
+      },
+      "cpp_q158ls_6t": {
+        "file_mib": 2.68,
+        "live_weight_kib": 2741.88,
+        "state_kib": 459.0,
+        "parity_max_err": 1.14e-05,
+        "parity_top1": "top1=65/65",
+        "bench_bps": 3076.1,
+        "bench_ms_per_b": null,
+        "eval_16k_bpb": 1.0061,
+        "eval_16k_bps": 3315.5
+      },
+      "q158_vs_q4_speedup": 0.815
+    },
+    "TD512-Q158": {
+      "params": 16399088,
+      "config": {
+        "d_model": 512,
+        "n_heads": 8,
+        "n_layers": 7,
+        "d_ff": 640,
+        "lr_muon": 0.0025
+      },
+      "train_sec": 631.6,
+      "peak_vram_gb": 0.92,
+      "pytorch_master": {
+        "bpb_1x_256": 1.1396,
+        "bpb_4x_1024": 1.1117,
+        "bpb_8x_2048": 1.0954,
+        "drift_1x_8x": -0.0442,
+        "q4_4x": 1.1394,
+        "q4_delta": 0.0276,
+        "q3_4x": 1.1514,
+        "q3_delta": 0.0397,
+        "q2_4x": 1.2342,
+        "q2_delta": 0.1225,
+        "q158_4x": 1.2428,
+        "q158_delta": 0.131,
+        "sqnr_db": 28.29,
+        "s_act": 6.84,
+        "s_w": 5.18
+      },
+      "pytorch_w158": {
+        "bpb_1x_256": 1.0788,
+        "bpb_4x_1024": 1.0478,
+        "bpb_8x_2048": 1.037
+      },
+      "cpp_q4ls_6t": {
+        "file_mib": 9.06,
+        "live_weight_kib": 9278.94,
+        "state_kib": 938.0,
+        "parity_max_err": 1.72e-05,
+        "parity_top1": "top1=65/65",
+        "bench_bps": 2009.1,
+        "bench_ms_per_b": null,
+        "eval_16k_bpb": 1.0168,
+        "eval_16k_bps": 2115.4
+      },
+      "cpp_q158ls_6t": {
+        "file_mib": 5.23,
+        "live_weight_kib": 5358.94,
+        "state_kib": 938.0,
+        "parity_max_err": 1.34e-05,
+        "parity_top1": "top1=65/65",
+        "bench_bps": 1767.2,
+        "bench_ms_per_b": null,
+        "eval_16k_bpb": 0.9651,
+        "eval_16k_bps": 1813.5,
+        "sample_gen": "ive_weight_RAM=5358.94 KiB | brain_state=938.00 KiB (seen=0 B)\nSample (180 B, temp=0.70, top_p=0.90, 1772.8 B/s):\n---\nOnce upon a time, there was a fat cat named Tom. Tom loved to play with his ball all day.\nOne day, Tom found a big box in the garden. He wanted to play with it, but it was too late. He wanted to see\n---"
+      },
+      "q158_vs_q4_speedup": 0.88
+    }
+  },
+  "summary": {
+    "iso_memory_q4_8m_mib": 4.58,
+    "iso_memory_q158_16m_mib": 5.23,
+    "td384_q158_mib": 2.68,
+    "td384_q158_vs_q4_speedup": 0.815,
+    "td512_q158_16k_gain_vs_td384_q4": -0.1074
+  },
+  "parity_fix_note": "Fixed HadamardTrueDenseBlock beta/eta clamp (1.0/2.0 -> 0.999/1.99) to match CleanKroneckerDeltaNet and geosphere_stream_v2.cpp; re-exported refs dropped max_err from ~0.08 to ~1e-5."
+}

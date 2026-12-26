@@ -132,8 +132,8 @@ class HadamardTrueDenseBlock(nn.Module):
         for tau in range(1, self.conv_k):
             if tau < T:
                 ht = ht + self.conv_taps[tau - 1].view(1, 1, D) * F.pad(h[:, :-tau], (0, 0, tau, 0), value=0.0)
-        beta = torch.sigmoid(self.beta_head(ht)).transpose(1, 2).clamp(0.05, 1.0)
-        eta = (2.0 * torch.sigmoid(self.eta_head(ht))).transpose(1, 2).clamp(0.01, 2.0)
+        beta = torch.sigmoid(self.beta_head(ht)).transpose(1, 2).clamp(0.05, 0.999)
+        eta = (2.0 * torch.sigmoid(self.eta_head(ht))).transpose(1, 2).clamp(0.01, 1.99)
 
         q, k, v = self._lin(ht, self.w_qkv).chunk(3, dim=-1)
         qh = F.normalize(q.view(B, T, H, Dh).transpose(1, 2), dim=-1, eps=1e-6)
