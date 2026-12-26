@@ -102,8 +102,130 @@ def wy_delta_rule_ref(
 
         U_all = torch.stack(U_list, dim=2)
         chi_all = torch.stack(chi_list, dim=2)
-        o_prev = P_f.unsqueeze(-1) * torch.matmul(q_f, chi_all.transpose(-1, -2))
-        o_intra = torch.matmul(qk_g, U_all)
+    o_prev = P_f.unsqueeze(-1) * torch.matmul(q_f, chi_all.transpose(-1, -2))
+    o_intra = torch.matmul(qk_g, U_all)
+    out = (o_prev + o_intra).reshape(B, H, T_pad, Dv)[:, :, :T]
+    return out.to(in_dtype)
+
+
+def extract_u_tokens(U_all: torch.Tensor, T: int) -> torch.Tensor:
+    """Flatten chunked innovation tensor U_all (B, H, N, L, Dv) -> (B, H, T, Dv)."""
+    B, H, _, _, Dv = U_all.shape
+    return U_all.reshape(B, H, -1, Dv)[:, :, :T]
+
+
+def wy_build_state_ref(
+    k: torch.Tensor,
+    v: torch.Tensor,
+    beta: torch.Tensor,
+    eta: torch.Tensor,
+    chi0: torch.Tensor | None = None,
+    chunk_size: int = 32,
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    """Exact fp32-core PyTorch WY state builder returning reusable (P_log, chi_all, U_all)."""
+    B, H, T, Dk = k.shape
+    Dv = v.shape[-1]
+    in_dtype = v.dtype
+    if T == 0:
+        return (
+            k.new_empty(B, H, 0, chunk_size, dtype=torch.float32),
+            v.new_empty(B, H, 0, Dv, Dk, dtype=in_dtype),
+            v.new_empty(B, H, 0, chunk_size, Dv, dtype=in_dtype),
+        )
+
+    pad = (chunk_size - (T % chunk_size)) % chunk_size
+    if pad > 0:
+        k = F.pad(k, (0, 0, 0, pad))
+        v = F.pad(v, (0, 0, 0, pad))
+        beta = F.pad(beta, (0, pad), value=1.0)
+        eta = F.pad(eta, (0, pad), value=0.0)
+
+    T_pad = k.shape[2]
+    n_chunks = T_pad // chunk_size
+    L = chunk_size
+    device = k.device
+
+    k_c = k.view(B, H, n_chunks, L, Dk)
+    v_c = v.view(B, H, n_chunks, L, Dv)
+
+    with torch.amp.autocast(device_type=device.type, enabled=False):
+        b_c = beta.float().view(B, H, n_chunks, L).clamp(1e-4, 1.0)
+        e_c = eta.float().view(B, H, n_chunks, L)
+        k_f = k_c.float()
+        v_f = v_c.float()
+
+        log_P = torch.cumsum(torch.log(b_c), dim=-1)
+        P_f = torch.exp(log_P)
+        strict_mask = torch.tril(torch.ones(L, L, device=device, dtype=torch.bool), diagonal=-1)
+        diff = (log_P.unsqueeze(-1) - log_P.unsqueeze(-2)).clamp(max=0.0)
+        gamma_strict_f = torch.exp(diff) * strict_mask
+        eye = torch.eye(L, device=device, dtype=torch.float32).view(1, 1, 1, L, L)
+
+        kk = torch.matmul(k_f, k_f.transpose(-1, -2))
+        M = eye + e_c.unsqueeze(-1) * gamma_strict_f * kk
+        rhs = torch.cat([(e_c * P_f).unsqueeze(-1) * k_f, e_c.unsqueeze(-1) * v_f], dim=-1)
+        sol = torch.linalg.solve_triangular(M, rhs, upper=False, unitriangular=True)
+        W_f, U0_f = sol.split([Dk, Dv], dim=-1)
+        p_end_f = P_f[..., -1:].unsqueeze(-1)
+        k_scaled_f = k_f * torch.exp((log_P[..., -1:] - log_P).clamp(max=0.0)).unsqueeze(-1)
+
+        if chi0 is None:
+            chi = torch.zeros(B, H, Dv, Dk, device=device, dtype=torch.float32)
+        elif chi0.ndim == 3:
+            chi = chi0.float().unsqueeze(0).expand(B, H, Dv, Dk).contiguous()
+        else:
+            chi = chi0.float().contiguous()
+
+        U_list, chi_list = [], []
+        for c in range(n_chunks):
+            chi_list.append(chi)
+            uc = U0_f[:, :, c] - torch.matmul(W_f[:, :, c], chi.transpose(-1, -2))
+            U_list.append(uc)
+            chi = p_end_f[:, :, c] * chi + torch.matmul(uc.transpose(-1, -2), k_scaled_f[:, :, c])
+
+        U_all = torch.stack(U_list, dim=2)
+        chi_all = torch.stack(chi_list, dim=2)
+    return log_P, chi_all.to(in_dtype), U_all.to(in_dtype)
+
+
+def wy_readout_ref(
+    q: torch.Tensor,
+    k: torch.Tensor,
+    P_log: torch.Tensor,
+    chi_all: torch.Tensor,
+    U_all: torch.Tensor,
+    chunk_size: int = 32,
+) -> torch.Tensor:
+    """Exact fp32-core PyTorch WY readout from cached (P_log, chi_all, U_all)."""
+    B, H, T, Dk = q.shape
+    Dv = U_all.shape[-1]
+    in_dtype = q.dtype
+    if T == 0:
+        return q.new_empty(B, H, 0, Dv)
+
+    n_chunks = P_log.shape[2]
+    L = chunk_size
+    T_pad = n_chunks * L
+    pad = T_pad - T
+    if pad > 0:
+        q = F.pad(q, (0, 0, 0, pad))
+        k = F.pad(k, (0, 0, 0, pad))
+
+    q_c = q.view(B, H, n_chunks, L, Dk)
+    k_c = k.view(B, H, n_chunks, L, Dk)
+    device = q.device
+
+    with torch.amp.autocast(device_type=device.type, enabled=False):
+        log_P = P_log.float()
+        P_f = torch.exp(log_P)
+        tril_mask = torch.tril(torch.ones(L, L, device=device, dtype=torch.bool))
+        diff = (log_P.unsqueeze(-1) - log_P.unsqueeze(-2)).clamp(max=0.0)
+        gamma_tril_f = torch.exp(diff) * tril_mask
+        q_f = q_c.float()
+        k_f = k_c.float()
+        qk_g = torch.matmul(q_f, k_f.transpose(-1, -2)) * gamma_tril_f
+        o_prev = P_f.unsqueeze(-1) * torch.matmul(q_f, chi_all.float().transpose(-1, -2))
+        o_intra = torch.matmul(qk_g, U_all.float())
         out = (o_prev + o_intra).reshape(B, H, T_pad, Dv)[:, :, :T]
     return out.to(in_dtype)
 
@@ -705,6 +827,277 @@ def triton_wy_delta_rule(
     return _TritonWYDeltaFn.apply(q, k, v, beta, eta, chi0, chunk_size)
 
 
+if TRITON_AVAILABLE:
+
+    class _TritonWYBuildStateFn(torch.autograd.Function):
+        @staticmethod
+        def forward(ctx, k, v, beta, eta, chi0, chunk_size: int):
+            B, H, T, Dk = k.shape
+            Dv = v.shape[-1]
+            in_dtype = v.dtype
+            pad = (chunk_size - (T % chunk_size)) % chunk_size
+            if pad > 0:
+                k_p = F.pad(k, (0, 0, 0, pad))
+                v_p = F.pad(v, (0, 0, 0, pad))
+                beta_p = F.pad(beta, (0, pad), value=1.0)
+                eta_p = F.pad(eta, (0, pad), value=0.0)
+            else:
+                k_p, v_p, beta_p, eta_p = k, v, beta, eta
+
+            k_p = k_p.contiguous()
+            v_p = v_p.contiguous()
+            beta_p = beta_p.contiguous()
+            eta_p = eta_p.contiguous()
+
+            T_pad = k_p.shape[2]
+            n_chunks = T_pad // chunk_size
+            BH = B * H
+            BK = max(16, triton.next_power_of_2(Dk))
+            BV = max(16, triton.next_power_of_2(Dv))
+            use_bf16 = (
+                k.dtype == torch.bfloat16
+                or v.dtype == torch.bfloat16
+                or (torch.is_autocast_enabled("cuda") if k.is_cuda else False)
+            )
+            buf_dtype = torch.bfloat16 if use_bf16 else torch.float32
+            nw = 8 if max(BK, BV) >= 128 else (4 if (chunk_size >= 64 or max(BK, BV) >= 64) else 2)
+            ns = 1 if (chunk_size >= 64 or max(BK, BV) >= 64) else 2
+            if use_bf16:
+                k_p = k_p.to(torch.bfloat16)
+                v_p = v_p.to(torch.bfloat16)
+
+            has_chi0 = chi0 is not None
+            if has_chi0:
+                chi0_full = chi0.unsqueeze(0).expand(B, H, Dv, Dk).contiguous() if chi0.ndim == 3 else chi0.contiguous()
+                chi0_is_3d = chi0.ndim == 3
+            else:
+                chi0_full = k_p.new_empty(1)
+                chi0_is_3d = False
+
+            needs_grad = any(ctx.needs_input_grad[:5])
+            W = torch.empty((B, H, n_chunks, chunk_size, Dk), device=k.device, dtype=buf_dtype)
+            U0 = torch.empty((B, H, n_chunks, chunk_size, Dv), device=k.device, dtype=buf_dtype)
+            P = torch.empty((B, H, n_chunks, chunk_size), device=k.device, dtype=torch.float32)
+            p_end = torch.empty((B, H, n_chunks), device=k.device, dtype=torch.float32)
+            dec_end = torch.empty((B, H, n_chunks, chunk_size), device=k.device, dtype=torch.float32)
+            Tinv = (
+                torch.empty((B, H, n_chunks, chunk_size, chunk_size), device=k.device, dtype=torch.float32)
+                if needs_grad
+                else k_p.new_empty(1)
+            )
+
+            _wy_prep_fwd_kernel[(BH, n_chunks)](
+                k_p, v_p, beta_p, eta_p,
+                W, U0, P, p_end, dec_end, Tinv,
+                n_chunks,
+                Dk=Dk, Dv=Dv, L=chunk_size, BK=BK, BV=BV, SAVE_TINV=needs_grad,
+                num_warps=nw, num_stages=ns,
+            )
+
+            chi_all = torch.empty((B, H, n_chunks, Dv, Dk), device=k.device, dtype=buf_dtype)
+            U_all = torch.empty((B, H, n_chunks, chunk_size, Dv), device=k.device, dtype=buf_dtype)
+            dummy = k_p.new_empty(1)
+            _interchunk_scan_fwd_kernel[(BH,)](
+                dummy, k_p, W, U0, P, p_end, dec_end, chi0_full,
+                dummy, chi_all, U_all,
+                n_chunks,
+                Dk=Dk, Dv=Dv, L=chunk_size, BK=BK, BV=BV,
+                HAS_CHI0=has_chi0, SAVE_STATES=True, FUSE_OUT=False, USE_BF16=use_bf16,
+                num_warps=nw, num_stages=ns,
+            )
+            ctx.save_for_backward(k_p, v_p, beta_p, eta_p, W, U0, P, p_end, dec_end, Tinv, chi_all, U_all)
+            ctx.meta = (B, H, T, T_pad, Dk, Dv, n_chunks, chunk_size, BK, BV, nw, ns, has_chi0, chi0_is_3d, in_dtype, k.dtype, use_bf16)
+            return P, chi_all, U_all
+
+        @staticmethod
+        def backward(ctx, grad_P, grad_chi_all, grad_U_all):
+            k_p, v_p, beta_p, eta_p, W, U0, P, p_end, dec_end, Tinv, chi_all, U_all = ctx.saved_tensors
+            B, H, T, T_pad, Dk, Dv, n_chunks, L, BK, BV, nw, ns, has_chi0, chi0_is_3d, in_dtype, k_dtype, use_bf16 = ctx.meta
+            buf_dtype = torch.bfloat16 if use_bf16 else torch.float32
+            BH = B * H
+
+            dlogP = (
+                grad_P.float().contiguous().clone()
+                if grad_P is not None
+                else torch.zeros((B, H, n_chunks, L), device=k_p.device, dtype=torch.float32)
+            )
+            dchi_o = (
+                grad_chi_all.to(buf_dtype).contiguous()
+                if grad_chi_all is not None
+                else torch.zeros((B, H, n_chunks, Dv, Dk), device=k_p.device, dtype=buf_dtype)
+            )
+            dU_o = (
+                grad_U_all.to(buf_dtype).contiguous()
+                if grad_U_all is not None
+                else torch.zeros((B, H, n_chunks, L, Dv), device=k_p.device, dtype=buf_dtype)
+            )
+            dk_zero = torch.zeros((B, H, n_chunks, L, Dk), device=k_p.device, dtype=buf_dtype)
+
+            dk_mid = torch.empty((B, H, n_chunks, L, Dk), device=k_p.device, dtype=buf_dtype)
+            dW = torch.empty((B, H, n_chunks, L, Dk), device=k_p.device, dtype=buf_dtype)
+            dU0 = torch.empty((B, H, n_chunks, L, Dv), device=k_p.device, dtype=buf_dtype)
+            write_dchi0 = has_chi0 and ctx.needs_input_grad[4]
+            dchi0_full = (
+                torch.empty((B, H, Dv, Dk), device=k_p.device, dtype=torch.float32)
+                if write_dchi0
+                else k_p.new_empty(1)
+            )
+
+            _interchunk_scan_bwd_kernel[(BH,)](
+                k_p, W, p_end, dec_end, chi_all, U_all,
+                dk_zero, dU_o, dlogP, dchi_o,
+                dk_mid, dW, dU0, dchi0_full,
+                n_chunks,
+                Dk=Dk, Dv=Dv, L=L, BK=BK, BV=BV, WRITE_DCHI0=write_dchi0, USE_BF16=use_bf16,
+                num_warps=nw, num_stages=ns,
+            )
+
+            dk_p = torch.empty((B, H, n_chunks, L, Dk), device=k_p.device, dtype=torch.float32)
+            dv_p = torch.empty((B, H, n_chunks, L, Dv), device=k_p.device, dtype=torch.float32)
+            dbeta_p = torch.empty((B, H, n_chunks, L), device=k_p.device, dtype=torch.float32)
+            deta_p = torch.empty((B, H, n_chunks, L), device=k_p.device, dtype=torch.float32)
+
+            _wy_prep_bwd_kernel[(BH, n_chunks)](
+                k_p, v_p, beta_p, eta_p, W, U0, P, Tinv,
+                dk_mid, dW, dU0, dlogP,
+                dk_p, dv_p, dbeta_p, deta_p,
+                n_chunks,
+                Dk=Dk, Dv=Dv, L=L, BK=BK, BV=BV, USE_BF16=use_bf16,
+                num_warps=nw, num_stages=ns,
+            )
+
+            dk = dk_p.reshape(B, H, T_pad, Dk)[:, :, :T].to(k_dtype) if ctx.needs_input_grad[0] else None
+            dv = dv_p.reshape(B, H, T_pad, Dv)[:, :, :T].to(in_dtype) if ctx.needs_input_grad[1] else None
+            dbeta = dbeta_p.reshape(B, H, T_pad)[:, :, :T].to(beta_p.dtype) if ctx.needs_input_grad[2] else None
+            deta = deta_p.reshape(B, H, T_pad)[:, :, :T].to(eta_p.dtype) if ctx.needs_input_grad[3] else None
+            dchi0 = None
+            if write_dchi0:
+                dchi0 = (dchi0_full.sum(dim=0) if chi0_is_3d else dchi0_full).to(in_dtype)
+            return dk, dv, dbeta, deta, dchi0, None
+
+    class _TritonWYReadoutFn(torch.autograd.Function):
+        @staticmethod
+        def forward(ctx, q, k, P_log, chi_all, U_all, chunk_size: int):
+            B, H, T, Dk = q.shape
+            Dv = U_all.shape[-1]
+            in_dtype = q.dtype
+            n_chunks = P_log.shape[2]
+            T_pad = n_chunks * chunk_size
+            pad = T_pad - T
+            if pad > 0:
+                q_p = F.pad(q, (0, 0, 0, pad))
+                k_p = F.pad(k, (0, 0, 0, pad))
+            else:
+                q_p, k_p = q, k
+
+            BH = B * H
+            BK = max(16, triton.next_power_of_2(Dk))
+            BV = max(16, triton.next_power_of_2(Dv))
+            use_bf16 = (
+                chi_all.dtype == torch.bfloat16
+                or q.dtype == torch.bfloat16
+                or k.dtype == torch.bfloat16
+                or (torch.is_autocast_enabled("cuda") if q.is_cuda else False)
+            )
+            buf_dtype = torch.bfloat16 if use_bf16 else torch.float32
+            nw = 8 if max(BK, BV) >= 128 else (4 if (chunk_size >= 64 or max(BK, BV) >= 64) else 2)
+            ns = 1 if (chunk_size >= 64 or max(BK, BV) >= 64) else 2
+
+            q_p = q_p.to(buf_dtype).contiguous()
+            k_p = k_p.to(buf_dtype).contiguous()
+            P_f = P_log.float().contiguous()
+            chi_c = chi_all.to(buf_dtype).contiguous()
+            U_c = U_all.to(buf_dtype).contiguous()
+
+            o_out = torch.empty((B, H, n_chunks, chunk_size, Dv), device=q.device, dtype=buf_dtype)
+            _chunk_readout_fwd_kernel[(BH, n_chunks)](
+                q_p, k_p, P_f, chi_c, U_c, o_out,
+                n_chunks,
+                Dk=Dk, Dv=Dv, L=chunk_size, BK=BK, BV=BV, USE_BF16=use_bf16,
+                num_warps=nw, num_stages=ns,
+            )
+            ctx.save_for_backward(q_p, k_p, P_f, chi_c, U_c)
+            ctx.meta = (B, H, T, T_pad, Dk, Dv, n_chunks, chunk_size, BK, BV, nw, ns, in_dtype, k.dtype, P_log.dtype, chi_all.dtype, U_all.dtype, use_bf16)
+            return o_out.reshape(B, H, T_pad, Dv)[:, :, :T].to(in_dtype)
+
+        @staticmethod
+        def backward(ctx, grad_out):
+            q_p, k_p, P_f, chi_c, U_c = ctx.saved_tensors
+            B, H, T, T_pad, Dk, Dv, n_chunks, L, BK, BV, nw, ns, q_dtype, k_dtype, p_dtype, c_dtype, u_dtype, use_bf16 = ctx.meta
+            buf_dtype = torch.bfloat16 if use_bf16 else torch.float32
+            pad = T_pad - T
+            do_p = F.pad(grad_out, (0, 0, 0, pad)) if pad > 0 else grad_out
+            do_p = do_p.to(buf_dtype).contiguous()
+
+            BH = B * H
+            dq_p = torch.empty((B, H, n_chunks, L, Dk), device=q_p.device, dtype=buf_dtype)
+            dk_attn = torch.empty((B, H, n_chunks, L, Dk), device=q_p.device, dtype=buf_dtype)
+            dU_o = torch.empty((B, H, n_chunks, L, Dv), device=q_p.device, dtype=buf_dtype)
+            dlogP = torch.empty((B, H, n_chunks, L), device=q_p.device, dtype=torch.float32)
+            dchi_o = torch.empty((B, H, n_chunks, Dv, Dk), device=q_p.device, dtype=buf_dtype)
+
+            _chunk_readout_bwd_kernel[(BH, n_chunks)](
+                q_p, k_p, P_f, chi_c, U_c, do_p,
+                dq_p, dk_attn, dU_o, dlogP, dchi_o,
+                n_chunks,
+                Dk=Dk, Dv=Dv, L=L, BK=BK, BV=BV, USE_BF16=use_bf16,
+                num_warps=nw, num_stages=ns,
+            )
+
+            dq = dq_p.reshape(B, H, T_pad, Dk)[:, :, :T].to(q_dtype) if ctx.needs_input_grad[0] else None
+            dk = dk_attn.reshape(B, H, T_pad, Dk)[:, :, :T].to(k_dtype) if ctx.needs_input_grad[1] else None
+            dp = dlogP.to(p_dtype) if ctx.needs_input_grad[2] else None
+            dc = dchi_o.to(c_dtype) if ctx.needs_input_grad[3] else None
+            du = dU_o.to(u_dtype) if ctx.needs_input_grad[4] else None
+            return dq, dk, dp, dc, du, None
+
+
+def triton_wy_build_state(
+    k: torch.Tensor,
+    v: torch.Tensor,
+    beta: torch.Tensor,
+    eta: torch.Tensor,
+    chi0: torch.Tensor | None = None,
+    chunk_size: int = 32,
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    """Build reusable chunked WY state (P_log, chi_all, U_all) via fused Triton kernels."""
+    B, H, T, Dk = k.shape
+    Dv = v.shape[-1]
+    if (
+        T == 0
+        or not TRITON_AVAILABLE
+        or not k.is_cuda
+        or Dk > 128
+        or Dv > 128
+        or chunk_size not in (16, 32, 64)
+    ):
+        return wy_build_state_ref(k, v, beta, eta, chi0=chi0, chunk_size=chunk_size)
+    return _TritonWYBuildStateFn.apply(k, v, beta, eta, chi0, chunk_size)
+
+
+def triton_wy_readout(
+    q: torch.Tensor,
+    k: torch.Tensor,
+    P_log: torch.Tensor,
+    chi_all: torch.Tensor,
+    U_all: torch.Tensor,
+    chunk_size: int = 32,
+) -> torch.Tensor:
+    """Zero-write causal readout from cached (P_log, chi_all, U_all) via fused Triton kernel."""
+    B, H, T, Dk = q.shape
+    Dv = U_all.shape[-1]
+    if (
+        T == 0
+        or not TRITON_AVAILABLE
+        or not q.is_cuda
+        or Dk > 128
+        or Dv > 128
+        or chunk_size not in (16, 32, 64)
+    ):
+        return wy_readout_ref(q, k, P_log, chi_all, U_all, chunk_size=chunk_size)
+    return _TritonWYReadoutFn.apply(q, k, P_log, chi_all, U_all, chunk_size)
+
+
 def self_check() -> None:
     """Verify exact fp32 & bf16 forward/backward parity, chi0, boundaries, and eta=2.0 repeated keys."""
     torch.manual_seed(0)
@@ -718,8 +1111,25 @@ def self_check() -> None:
     o_ref_c = wy_delta_rule_ref(q_c, k_c, v_c, b_c, e_c, chi0=chi0_c, chunk_size=16)
     assert torch.isfinite(o_ref_c).all()
 
+    # Verify CPU fallback for composable build_state / readout / extract_u_tokens primitives
+    q_cg = q_c.detach().clone().requires_grad_(True)
+    k_cg = k_c.detach().clone().requires_grad_(True)
+    v_cg = v_c.detach().clone().requires_grad_(True)
+    b_cg = torch.full((2, 3, 50), 0.9, requires_grad=True)
+    e_cg = torch.full((2, 3, 50), 1.2, requires_grad=True)
+    c0_cg = chi0_c.detach().clone().requires_grad_(True)
+    P_c, chi_c, U_c = wy_build_state_ref(k_cg, v_cg, b_cg, e_cg, chi0=c0_cg, chunk_size=16)
+    o_split_c = wy_readout_ref(q_cg, k_cg, P_c, chi_c, U_c, chunk_size=16)
+    o_mon_c = wy_delta_rule_ref(q_cg.detach(), k_cg.detach(), v_cg.detach(), b_cg.detach(), e_cg.detach(), chi0=c0_cg.detach(), chunk_size=16)
+    cpu_split_err = (o_split_c.detach() - o_mon_c).abs().max().item()
+    assert cpu_split_err < 1e-5, f"CPU split mismatch: {cpu_split_err}"
+    u_tok_c = extract_u_tokens(U_c, 50)
+    (o_split_c.pow(2).mean() + 0.1 * u_tok_c.pow(2).mean()).backward()
+    for _t in (q_cg, k_cg, v_cg, b_cg, e_cg, c0_cg):
+        assert _t.grad is not None and torch.isfinite(_t.grad).all(), "Bad CPU split grad"
+
     if not (TRITON_AVAILABLE and torch.cuda.is_available()):
-        print("triton_wy.self_check PASSED (CPU ref only; Triton/CUDA unavailable)")
+        print(f"triton_wy.self_check PASSED (CPU ref only; cpu_split_err={cpu_split_err:.2e})")
         return
 
     max_fwd_fp32, max_bwd_fp32 = 0.0, 0.0
@@ -815,9 +1225,76 @@ def self_check() -> None:
         adv_err = max(adv_err, fe, ge)
         assert fe < 1e-4 and ge < 5e-4, f"adv mismatch beta={bval} eta={eval_}: fwd={fe:.2e} bwd={ge:.2e}"
 
+    # Composable split primitives: single-hop AND multi-hop (M=3) + direct U_all loss (fp32 & bf16)
+    split_fp32_err = 0.0
+    for L, T in ((32, 97), (64, 193)):
+        q = F.normalize(torch.randn(2, 4, T, 48, device="cuda"), dim=-1).requires_grad_(True)
+        k = F.normalize(torch.randn(2, 4, T, 48, device="cuda"), dim=-1).requires_grad_(True)
+        v = torch.randn(2, 4, T, 48, device="cuda", requires_grad=True)
+        beta = (torch.sigmoid(torch.randn(2, 4, T, device="cuda")) * 0.4 + 0.55).detach().requires_grad_(True)
+        eta = (2.0 * torch.sigmoid(torch.randn(2, 4, T, device="cuda"))).detach().requires_grad_(True)
+        chi0 = (torch.randn(4, 48, 48, device="cuda") * 0.2).requires_grad_(True)
+        go = torch.randn(2, 4, T, 48, device="cuda")
+        gu = torch.randn(2, 4, T, 48, device="cuda") * 0.25
+
+        def run_m3(build_fn, read_fn, _q, _k, _v, _b, _e, _c0):
+            cl = [t.detach().clone().requires_grad_(True) for t in (_q, _k, _v, _b, _e, _c0)]
+            P_log, chi_a, U_a = build_fn(cl[1], cl[2], cl[3], cl[4], chi0=cl[5], chunk_size=L)
+            qc = cl[0]
+            o_acc = None
+            for _ in range(3):
+                om = read_fn(qc, cl[1], P_log, chi_a, U_a, chunk_size=L)
+                o_acc = om if o_acc is None else (o_acc + 0.5 * om)
+                qc = F.normalize(qc + 0.5 * om, dim=-1, eps=1e-6)
+            u_tok = extract_u_tokens(U_a, T)
+            loss = (o_acc * go).sum() + (u_tok * gu).sum()
+            loss.backward()
+            return o_acc, [t.grad for t in cl]
+
+        # Single-hop parity check
+        P_s, c_s, U_s = triton_wy_build_state(k.detach(), v.detach(), beta.detach(), eta.detach(), chi0=chi0.detach(), chunk_size=L)
+        o_s = triton_wy_readout(q.detach(), k.detach(), P_s, c_s, U_s, chunk_size=L)
+        o_ref_s = wy_delta_rule_ref(q.detach(), k.detach(), v.detach(), beta.detach(), eta.detach(), chi0=chi0.detach(), chunk_size=L)
+        split_fp32_err = max(split_fp32_err, (o_s - o_ref_s).abs().max().item())
+        assert split_fp32_err < 1e-4, f"Split single-hop mismatch: {split_fp32_err}"
+
+        om_r, gm_r = run_m3(wy_build_state_ref, wy_readout_ref, q, k, v, beta, eta, chi0)
+        om_t, gm_t = run_m3(triton_wy_build_state, triton_wy_readout, q, k, v, beta, eta, chi0)
+        fe = (om_r - om_t).abs().max().item()
+        ge = max((a - b).abs().max().item() for a, b in zip(gm_r, gm_t))
+        split_fp32_err = max(split_fp32_err, fe, ge)
+        assert fe < 1e-4 and ge < 2e-4, f"Split M=3 fp32 mismatch L={L}: fwd={fe:.2e} bwd={ge:.2e}"
+
+    # Split M=3 bf16 autocast parity
+    qb = F.normalize(torch.randn(2, 4, 128, 48, device="cuda"), dim=-1).bfloat16().requires_grad_(True)
+    kb = F.normalize(torch.randn(2, 4, 128, 48, device="cuda"), dim=-1).bfloat16().requires_grad_(True)
+    vb = torch.randn(2, 4, 128, 48, device="cuda", dtype=torch.bfloat16, requires_grad=True)
+    bb = (torch.sigmoid(torch.randn(2, 4, 128, device="cuda")) * 0.4 + 0.55).bfloat16().detach().requires_grad_(True)
+    eb = (2.0 * torch.sigmoid(torch.randn(2, 4, 128, device="cuda"))).bfloat16().detach().requires_grad_(True)
+    gob = torch.randn(2, 4, 128, 48, device="cuda", dtype=torch.bfloat16)
+
+    def run_m3_bf(build_fn, read_fn):
+        cl = [t.detach().clone().requires_grad_(True) for t in (qb, kb, vb, bb, eb)]
+        P_log, chi_a, U_a = build_fn(cl[1], cl[2], cl[3], cl[4], chunk_size=64)
+        qc = cl[0]
+        o_acc = None
+        for _ in range(3):
+            om = read_fn(qc, cl[1], P_log, chi_a, U_a, chunk_size=64)
+            o_acc = om if o_acc is None else (o_acc + 0.5 * om)
+            qc = F.normalize(qc + 0.5 * om, dim=-1, eps=1e-6)
+        (o_acc * gob).sum().backward()
+        return o_acc, [t.grad for t in cl]
+
+    ob_r, gb_r = run_m3_bf(wy_build_state_ref, wy_readout_ref)
+    ob_t, gb_t = run_m3_bf(triton_wy_build_state, triton_wy_readout)
+    sb_f = (ob_r.float() - ob_t.float()).abs().max().item() / max(ob_r.float().abs().max().item(), 1.0)
+    sb_g = max((a.float() - b.float()).abs().max().item() / max(a.float().abs().max().item(), 1.0) for a, b in zip(gb_r, gb_t))
+    assert sb_f < 1.5e-2 and sb_g < 2.0e-2, f"Split M=3 bf16 mismatch: fwd_rel={sb_f:.2e} bwd_rel={sb_g:.2e}"
+
     print(
         f"triton_wy.self_check PASSED | fp32_fwd={max_fwd_fp32:.2e} | fp32_bwd={max_bwd_fp32:.2e} | "
-        f"bf16_fwd_rel={bf_fwd_rel:.2e} | bf16_bwd_rel={bf_bwd_rel:.2e} | adv_err={adv_err:.2e}"
+        f"bf16_fwd_rel={bf_fwd_rel:.2e} | bf16_bwd_rel={bf_bwd_rel:.2e} | adv_err={adv_err:.2e} | "
+        f"split_m3_fp32={split_fp32_err:.2e} | split_m3_bf16=({sb_f:.2e},{sb_g:.2e})"
     )
 
 

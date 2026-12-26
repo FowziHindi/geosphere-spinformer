@@ -25,6 +25,9 @@ Reproducible experiments on norm-free hyperspherical sequence models (`GeoSphere
 | **Phase 6.2 (`Asym-SwiGLU` Triton)** | `Asym-SwiGLU(Dk=3xDv=24)` (`124.3K`p) | MQAR `4x=65.5% (+32.4 pp) \| 8x=30.9% (+16.4 pp) \| Q4=61.4%` (`135.6s`) | `TrueDense-k1`: `33.1% \| 14.5% \| 31.0%` (`146.6s`); `Asym-Poly2`: `58.9% \| 27.9%` | **Algorithmic win, LM loss**: `8.2M` `4x=1.0551` vs `TrueDense-k1` `1.0433` (`Q2=1.4198`). |
 | **Phase 6.3A (`1.58-Bit` QAT)** | `TD384-Q158-Plain / Hadamard` (`8.211M`, `~2.45 MiB`) | `W1.58`: **`1.0762 / 1.0758`** (`W1.58A1.58`: `1.5852 / 1.5058`); `TD384-FP32`: **`1.0356`** | `PTQ W1.58`: `1.3246` (`W1.58A1.58`: `2.1509`); Phase 4B `Q2_LS`: `1.1307` | **Shattered `1.18` gate**; `WHT-32` added only `-0.0004` on `W1.58` (missed `+0.03` gate) while lifting `W1.58A1.58` `-0.0794`. |
 | **Phase 6.1 / 6.3B (`MuonState` / `A_5`)** | `MuonState` / `CartanNearID` | MQAR `4x=30.6%–31.0%`; `8.2M` `4x=1.0439`; `A_5`: `10.2%–13.5%` `1x` | `TrueDense-k1`: MQAR `33.1%`, `8.2M` `4x=1.0433` | **Failed kill-gates**: polar whitening & near-id reflections both negative (`0/9` `A_5` seeds). |
+| **Phase 7A (`Picard-DeltaNet`)** | `Picard-DeltaNet(P=2)` (`126.8K` / `8.231M`) | Register VM: `1x=91.0% \| 2x=66.9%` (`stream=68.8%`) `\| 4x=47.4%` (`stream=50.5%`); `8.2M` `4x=1.0452` (`P=0: 1.0499 -> P=1/2: 1.0452`) | `StandardGPT(2L)`: VM `33.5% / 9.9%`; `TrueDense-k1(2L)`: VM `88.1% / 65.2% / 48.0%` (`loss=0.3258` vs `0.1815`) | Missed `>=+30 pp` vs `TrueDense-k1(2L)`, MQAR (`30.5%` vs `33.1%`), and `8.2M <=1.020` (`d_ff` squeezed `512->256`). |
+| **Phase 7B (`Resolvent-DeltaNet`)** | `Resolvent-DeltaNet` (`123.5K` / `8.232M`) | Multi-hop: `24.2%–25.5%`; `8.2M`: `M=1:1.0529 -> M=2/3:1.0516 -> M=6:1.0580` (`Q2=1.3338`) | `TrueDense-k1(2L)`: `24.4%–25.4%`; `StandardGPT(2L)`: `15.5%->5.0%` | **Failed all gates**: `7B.1` stalled at `1/4` leaf-guessing floor (no curriculum); read-only hops hurt `M>=4` on LM. |
+| **Phase 7C (`Delta-Episodic`)** | `Delta-Episodic(WY-12.5%)` (`128.3K` / `8.137M`) | Sparse MQAR: **`1x=99.8% \| 4x=99.3% (ow=99.4%, Q4=99.0%) \| 8x=94.8% (ow=96.8%)`**; `16K` 50-needle: **`80.0%`** (`ow=80.0%`) | `Random-12.5%`: `40.7% / 21.4%` (`16K`: `20.0%`); `TrueDense-k1`: `22.1% / 12.0%` (`16K`: `18.0%`); `2L-GPT`: `5.2% / 4.8%` | **4/5 gates passed**; `MinMax` box pruned `0.0%` at `Dk=8`; `8.2M` `8x=1.0399` (`16K=0.9645`) missed `<=1.015`. |
 
 ### Matched `28.8M` Mixed-Domain Table (`results/results_v9_pillar5.json`)
 
@@ -40,6 +43,7 @@ Corpus: `11.99 MB` train / `0.75 MB` strictly file/story-separated validation (`
 
 Recording dead ends and caught bugs alongside verified gains prevents overfitting conclusions to weak baselines:
 
+- **Phase 7 Negative Results & Confounds (`results/results_v13_pillar7*.json`):** Pillar 7A `Picard-DeltaNet(P=2)` beat `StandardGPT(2L)` by `+33.4/+37.5 pp` (`+40.6 pp` exact stream) on Stateful Register VM and showed real self-referential feedback on `8.2M` (`P=0: 1.0499 -> P=1/2: 1.0452`, `fb_gains=[0.122..0.154]`), yet missed `>=+30 pp` vs `TrueDense-k1(2L)` (2 layers let `TrueDense-k1` pass register state across the 4-token instruction), trailed on Overwrite MQAR (`30.5%` vs `33.1%`), and missed `8.2M <=1.020`. Pillar 7B `Resolvent-DeltaNet` missed all gates (`7B.1` stalled at the `1/4` leaf-guessing floor without curriculum; `8.2M` dropped only `-0.0013` from `M=1->2` and drifted at `M>=4`). On Pillar 7C `Delta-Episodic`, `MinMaxEpisodicIndex` achieved `0.0%` pruning at `Dk=8` (`28.65 ms/q`, loose coordinate-wise box bound with `0` UB violations); dense MQAR remained limited by pigeonhole slot capacity (`WY-25%` `45.0%/21.8%`); and `8.2M` missed `8x<=1.015` (`1.0399`, `16K=0.9645`; eval-time `rand_ablation_8x=1.0141` used `6` unseeded batches vs `8` in `evaluate_full`, so treat that gap as a window confound until re-measured with fixed seeds).
 - **Phase 6 Negative Results (`results/results_v12_*.json`):** `Track 6.1 MuonState` polar whitening slightly hurt both Overwrite MQAR (`Cubic`: `31.0%`, `Quintic`: `30.6%` vs. `TrueDense-k1` `33.1%`) and `8.2M` LM (`4x=1.0439`, `465.8s`, all 6 layers pushed `polar_gate < 0.50`). `Track 6.3B CartanNearID` (`r=2/4`, `near_id_eps=0.05`) went `0/9` seeds on 60-state `A_5` (`10.2%–13.5%` `1x`, `1.4%–1.8%` `4x`). `Track 6.2 AsymLift-swiglu` doubled MQAR at `124K` (`65.5% / 30.9%`) yet trailed `TrueDense-k1` on `8.2M` byte LM (`4x=1.0551` vs. `1.0433`). In `Track 6.3A`, `WHT-32` failed its `+0.03` weight-only margin over plain `Q1.58` STE QAT (`1.0758` vs. `1.0762`, `-0.0004`).
 - **Phase 5.1 `Cartan-DeltaNet` & `A_5` Negative Result (`results/results_v11_pillar51_cartan.json`):** `CartanUnitary` (`r=2/4`, `SO(3)/SO(5)`) failed to grok 60-state `A_5` across all 3 seeds (`11.0%–14.1%` `1x`, `1.4%–1.8%` `4x`), and `Cartan-Delta(r=2)` lost to `TrueDense-k1(r=1)` on both `4x–8x` Overwrite MQAR (`18.7%–30.1%` vs. `34.0%–34.3%`) and `8.2M` `Muon(0.003)` LM (`4x=1.0484` vs. `1.0433`, `Q2=1.3826` vs. `1.3263`, `+24%` VRAM).
 - **Phase 5.3A `Equilibrium-LM` Gap (`results/results_v11_pillar53_eq_lm.json`):** Despite flat `O(1)` backward VRAM (`783.30 MB` at `K=4..32`; `K=2` `779.18 MB` lacked `no_grad` prefix buffer) and monotonic `K=1 -> K=4` scaling (`1.0959 -> 1.0822`, `-0.0137 bpb`), `EquilibriumLM-8.2M` missed all 6 strict kill-gates, trailing static `TrueDense-k1` `6L/8L` (`4x=1.0446 / 1.0440`) by `+0.038 bpb` and failing zero-CoT multi-hop (`16.4% / 16.2%`).
@@ -56,15 +60,17 @@ Recording dead ends and caught bugs alongside verified gains prevents overfittin
 ## Quickstart & Repository Layout
 
 ```text
-src/         Core PyTorch modules (triton_wy, muon_state, asymmetric_delta, hadamard_quant, cartan_delta, equilibrium_lm, geospin, deltaspin, muon_opt, riemannian_ttt, loxo_cayley, geodeq, geopatch, hybrid_ttt, export_geosphere_v2)
-benchmarks/  Experiment drivers covering v1–v12 (including matched 28.8M controls, Phase 4–6 tracks)
+src/         Core PyTorch modules (triton_wy, picard_delta, resolvent_delta, episodic_delta, muon_state, asymmetric_delta, hadamard_quant, cartan_delta, equilibrium_lm, geospin, deltaspin, muon_opt, riemannian_ttt, loxo_cayley, geodeq, geopatch, hybrid_ttt, export_geosphere_v2)
+benchmarks/  Experiment drivers covering v1–v13 (including matched 28.8M controls, Phase 4–7 tracks)
 cpp/         Bare-metal C++20 v3 engine (geosphere_stream_v2.cpp: GSP8 + TDK1 + BRN3 + --noise-gate-bpb)
 tools/       gpu_watchdog.py (thermal/RAM/AC monitor) & download_data.py (TinyStoriesV2 fetcher)
-tests/       test_invariants.py (15 module self-checks, T=0..3 bounds, watchdog, GSP8/TDK1 C++ parity, BRN3 & noise gate)
-results/     Raw committed JSON logs for every reported table (v1–v12)
+tests/       test_invariants.py (18 module self-checks, T=0..3 bounds, watchdog, GSP8/TDK1 C++ parity, BRN3 & noise gate)
+results/     Raw committed JSON logs for every reported table (v1–v13)
 ```
 
-1. **Install dependencies & run the 1-minute CPU smoke suite** (verifies all 9 module `self_check()` suites, `T=0..3` boundaries, watchdog logic, and compiles + parity-tests `cpp/geosphere_stream_v2.cpp` across `GSP8`/`TDK1` FP32/`Q4_0-LS`/`Q2_LS`, `BRN3` split continuity, and `--noise-gate-bpb 5.5`):
+- **Active vs. Historical `src/` map:** Active/flagship modules: `deltaspin`, `triton_wy`, `geospin`, `muon_opt`, `hadamard_quant`, `episodic_delta`, `asymmetric_delta`, `picard_delta`, `export_geosphere_v2`, plus `cpp/geosphere_stream_v2.cpp`. Historical/falsified archive modules (retained strictly so `v1–v13` benchmarks and `tests/test_invariants.py` remain reproducible): `su2_spinor`, `bloch_llb`, `eqspin`, `so3_*`, `hamiltonian_deltaspin`, `geopatch`, `cartan_delta`, `equilibrium_lm`, `muon_state`, `resolvent_delta`.
+
+1. **Install dependencies & run the 1-minute CPU smoke suite** (verifies all 18 module `self_check()` suites, `T=0..3` boundaries, watchdog logic, and compiles + parity-tests `cpp/geosphere_stream_v2.cpp` across `GSP8`/`TDK1` FP32/`Q4_0-LS`/`Q2_LS`, `BRN3` split continuity, and `--noise-gate-bpb 5.5`):
    ```bash
    pip install -r requirements.txt
    python reproduce.py --smoke

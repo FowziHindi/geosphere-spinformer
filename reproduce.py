@@ -30,6 +30,9 @@ COMMANDS = [
     ("Phase 6 Tracks 6.1 & 6.2 (Muon-State DeltaNet & Asymmetric Poly2/SwiGLU-Lift Triton WY)", "python benchmarks/bench_v12_track61_62_fastmem.py"),
     ("Phase 6 Track 6.3A (Hadamard-Muon WHT-32 & Plain Native 1.58-Bit Ternary STE QAT)", "python benchmarks/bench_v12_track63a_hadamard_q158.py"),
     ("Phase 6 Track 6.3B (Near-Identity Paired Reflections on 60-state A5, 3 seeds)", "python benchmarks/bench_v12_track63b_a5_nearid.py"),
+    ("Phase 7 Pillar 7A (Self-Referential Picard-DeltaNet Register VM, MQAR & 8.2M LM)", "python benchmarks/bench_v13_pillar7a_picard.py"),
+    ("Phase 7 Pillar 7B (Resolvent-DeltaNet Zero-Write Multi-Hop & 8.2M LM)", "python benchmarks/bench_v13_pillar7b_resolvent.py"),
+    ("Phase 7 Pillar 7C (Delta-Episodic WY-12.5%, 16K 50-Needle MinMax Index & 8.2M LM)", "python benchmarks/bench_v13_pillar7c_episodic.py"),
 ]
 
 

@@ -1,0 +1,183 @@
+{
+  "part7a1_register_vm": {
+    "TrueDense-k1(2L)": {
+      "params": 121597,
+      "sec": 119.1,
+      "last_loss": 0.3258,
+      "acc_1x": 88.1,
+      "dep_1x": 80.0,
+      "acc_2x": 65.2,
+      "dep_2x": 52.2,
+      "acc_4x": 48.0,
+      "dep_4x": 31.8,
+      "q4ls_2x": 62.2
+    },
+    "StandardGPT(2L-RoPE)": {
+      "params": 126941,
+      "sec": 102.0,
+      "last_loss": 0.8117,
+      "acc_1x": 63.1,
+      "dep_1x": 41.8,
+      "acc_2x": 33.5,
+      "dep_2x": 20.2,
+      "acc_4x": 9.9,
+      "dep_4x": 8.3,
+      "q4ls_2x": 32.5
+    },
+    "Picard-DeltaNet(P=1)": {
+      "params": 126783,
+      "sec": 153.0,
+      "last_loss": 0.2224,
+      "acc_1x": 90.9,
+      "dep_1x": 84.7,
+      "acc_2x": 63.6,
+      "dep_2x": 50.9,
+      "acc_4x": 46.0,
+      "dep_4x": 30.8,
+      "q4ls_2x": 61.0,
+      "stream_exact": {
+        "acc_1x": 91.8,
+        "acc_2x": 62.8,
+        "acc_4x": 44.6
+      },
+      "fb_gains": [
+        0.2632,
+        0.5012
+      ]
+    },
+    "Picard-DeltaNet(P=2)": {
+      "params": 126783,
+      "sec": 246.7,
+      "last_loss": 0.1815,
+      "acc_1x": 91.0,
+      "dep_1x": 84.8,
+      "acc_2x": 66.9,
+      "dep_2x": 54.7,
+      "acc_4x": 47.4,
+      "dep_4x": 33.3,
+      "q4ls_2x": 62.7,
+      "stream_exact": {
+        "acc_1x": 91.4,
+        "acc_2x": 68.8,
+        "acc_4x": 50.5
+      },
+      "fb_gains": [
+        0.2266,
+        0.5294
+      ]
+    }
+  },
+  "part7a2_mqar": {
+    "Picard-DeltaNet(P=2)": {
+      "params": 125283,
+      "sec": 219.2,
+      "acc_1x": 84.1,
+      "acc_4x": 30.5,
+      "ow_4x": 40.2,
+      "stream_4x": 30.4,
+      "acc_8x": 14.6,
+      "ow_8x": 20.7,
+      "q4ls_4x": 29.0
+    },
+    "TrueDense-k1(Phase6_ref)": {
+      "params": 123957,
+      "sec": 146.6,
+      "acc_1x": 87.8,
+      "ow_1x": 86.15,
+      "acc_2x": 63.26,
+      "ow_2x": 67.45,
+      "acc_4x": 33.08,
+      "ow_4x": 42.63,
+      "acc_6x": 20.76,
+      "ow_6x": 28.76,
+      "acc_8x": 14.5,
+      "ow_8x": 20.61,
+      "q4ls_4x": 31.05,
+      "polar_gates_mean": []
+    },
+    "Asym-SwiGLU(Phase6_ref)": {
+      "params": 124325,
+      "sec": 135.6,
+      "acc_1x": 99.59,
+      "ow_1x": 99.78,
+      "acc_2x": 93.99,
+      "ow_2x": 93.4,
+      "acc_4x": 65.46,
+      "ow_4x": 69.68,
+      "acc_6x": 43.29,
+      "ow_6x": 51.35,
+      "acc_8x": 30.88,
+      "ow_8x": 39.61,
+      "q4ls_4x": 61.44,
+      "polar_gates_mean": []
+    }
+  },
+  "part7a3_8m_lm": {
+    "Picard-8.2M(P=2)": {
+      "params": 8230630,
+      "d_ff": 256,
+      "sec": 490.4,
+      "peak_vram_gb": 0.84,
+      "fb_gains": [
+        0.122,
+        0.154,
+        0.1491,
+        0.1531,
+        0.1514,
+        0.1498
+      ],
+      "picard_eval_sweep": {
+        "P=0_4x": 1.0499,
+        "P=1_4x": 1.0452,
+        "P=2_4x": 1.0452
+      },
+      "bpb_1x_256": 1.0772,
+      "bpb_4x_1024": 1.0452,
+      "bpb_8x_2048": 1.042,
+      "drift_1x_8x": -0.0352,
+      "q4_4x": 1.0921,
+      "q4_delta": 0.047,
+      "q3_4x": 1.1449,
+      "q3_delta": 0.0997,
+      "q2_4x": 1.3738,
+      "q2_delta": 0.3287,
+      "q158_4x": 1.835,
+      "q158_delta": 0.7899,
+      "sqnr_db": 27.16,
+      "s_act": 5.79,
+      "s_w": 4.51
+    },
+    "TD384-FP32(Phase6_ref)": {
+      "sec": 235.8,
+      "peak_vram_gb": 0.54,
+      "bpb_1x_256": 1.0703,
+      "bpb_4x_1024": 1.0356,
+      "bpb_8x_2048": 1.0304,
+      "drift_1x_8x": -0.0398,
+      "q4_4x": 1.0856,
+      "q4_delta": 0.0501,
+      "q3_4x": 1.127,
+      "q3_delta": 0.0914,
+      "q2_4x": 1.3313,
+      "q2_delta": 0.2957,
+      "q158_4x": 1.7805,
+      "q158_delta": 0.7449,
+      "sqnr_db": 27.4,
+      "s_act": 6.43,
+      "s_w": 4.74
+    }
+  },
+  "kill_gates": {
+    "reg_2x_gain_vs_td_pp": 1.7,
+    "reg_4x_gain_vs_td_pp": -0.6,
+    "reg_stream_4x_gain_vs_td_pp": 2.5,
+    "reg_2x_gain_vs_gpt_pp": 33.4,
+    "reg_4x_gain_vs_gpt_pp": 37.5,
+    "reg_ge_30pp_vs_td": false,
+    "reg_ge_30pp_vs_gpt": true,
+    "mqar_4x_gain_pp": -2.58,
+    "mqar_ge_15pp": false,
+    "lm_4x_le_1.020": false
+  },
+  "note": "7A.1 and 7A.2 recorded from exact task-486 stdout; 7A.3 re-run cleanly after adding n_loops=None arg to forward()."
+}

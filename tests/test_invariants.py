@@ -30,6 +30,7 @@ import torch  # noqa: E402
 import asymmetric_delta  # noqa: E402
 import cartan_delta  # noqa: E402
 import deltaspin  # noqa: E402
+import episodic_delta  # noqa: E402
 import equilibrium_lm  # noqa: E402
 import geodeq  # noqa: E402
 import geopatch  # noqa: E402
@@ -41,6 +42,8 @@ import loxo_cayley  # noqa: E402
 import models  # noqa: E402
 import muon_opt  # noqa: E402
 import muon_state  # noqa: E402
+import picard_delta  # noqa: E402
+import resolvent_delta  # noqa: E402
 import riemannian_ttt  # noqa: E402
 import triton_wy  # noqa: E402
 from bench_v7_audit import CleanKroneckerDeltaNet  # noqa: E402
@@ -56,6 +59,9 @@ def test_core_self_checks() -> None:
     muon_state.self_check()
     asymmetric_delta.self_check()
     hadamard_quant.self_check()
+    picard_delta.self_check()
+    resolvent_delta.self_check()
+    episodic_delta.self_check()
     geospin.self_check()
     muon_opt.self_check()
     riemannian_ttt.self_check()
@@ -73,6 +79,9 @@ def test_short_sequence_boundaries() -> None:
         ("EquilibriumLM", equilibrium_lm.EquilibriumLM(32, d_model=32, n_heads=4, n_front=1, ff_expand=1.5, chunk_size=16, k_max=4, eps_halt=0.0)),
         ("MuonStateDeltaNet", muon_state.MuonStateDeltaNet(32, d_model=32, n_heads=4, n_layers=2, ff_expand=1.5, chunk_size=16, polar_mode="cubic")),
         ("AsymmetricLiftDeltaNet", asymmetric_delta.AsymmetricLiftDeltaNet(32, d_model=32, n_heads=4, n_layers=2, lift_type="swiglu", lift_mult=2, ff_expand=1.5, chunk_size=16)),
+        ("PicardDeltaNet", picard_delta.PicardDeltaNet(32, d_model=32, n_heads=4, n_layers=2, d_ff=48, d_fb=32, chunk_size=16, n_picard=2)),
+        ("ResolventDeltaNet", resolvent_delta.ResolventDeltaNet(32, d_model=32, n_heads=4, n_layers=2, d_ff=48, chunk_size=16, n_hops=4)),
+        ("EpisodicDeltaNet", episodic_delta.EpisodicDeltaNet(32, d_model=32, n_heads=4, n_layers=2, d_ff=48, chunk_size=16, ep_layers=(0, 1), ep_chunk=8, ep_k_slots=2)),
         ("RiemannianTTTDelta", riemannian_ttt.RiemannianTTTDelta(32, 32, 2, 4, d_sphere=8, n_layers=1, ff_expand=1.5)),
         ("HybridTrueDenseTTT", hybrid_ttt.HybridTrueDenseTTT(32, d_model=32, n_heads=4, n_layers=3, ttt_layers=(1,), d_sphere=8, chunk_size=16)),
         ("GeoDEQModel", geodeq.GeoDEQModel(32, 32, 2, 4, d_sphere=8, ff_expand=1.5)),
